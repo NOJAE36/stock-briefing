@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <title>마스터 관제탑 V10.0 (7종목 3-Tab)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script id="v10-state-backup" type="application/json">{"version": "10.0", "updatedAt": "2026-12-07 13:15 KST", "chatId": "921943759", "cashKrw": 3000000, "swingVaultKrw": 0, "tax": {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0}, "core": {"RAM": {"name": "RAM (DRAM 2X)", "qty": 6518, "avgUsd": 9.6499, "currency": "USD"}, "VRT": {"name": "버티브홀딩스", "qty": 13, "avgUsd": 244.63, "currency": "USD"}, "KODEX_LEV": {"name": "코스닥150레버리지", "qty": 4150, "avgKrw": 5681, "currency": "KRW"}, "OKINS": {"name": "오킨스전자", "qty": 356, "avgKrw": 13424, "currency": "KRW", "peakKrw": 13500}, "YG1": {"name": "와이지-원", "qty": 656, "avgKrw": 12909, "currency": "KRW"}, "ORUM1": {"name": "오름테라퓨틱(계좌1)", "qty": 256, "avgKrw": 96653, "currency": "KRW"}, "ORUM2": {"name": "오름테라퓨틱(계좌2)", "qty": 1097, "avgKrw": 107117, "currency": "KRW"}, "ABCLON": {"name": "앱클론", "qty": 256, "avgKrw": 52744, "currency": "KRW"}}, "sniperTargets": {"okinsTargetKrw": 15000, "okinsTrailPct": -5, "ygSellKrw": 10150, "kqTrimKrw": 5100, "ramReboundUsd": 5.5}, "sniperLog": {}, "bioSeenIds": {}, "history": ["11/28: V10.0 7종목(8계좌)·현금 300만·양도세 0원 리셋 반영"]}</script>
+    <script id="v10-state-backup" type="application/json">{"version": "10.0", "updatedAt": "2026-12-07 16:58 KST", "chatId": "921943759", "cashKrw": 3000000, "swingVaultKrw": 0, "tax": {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0}, "core": {"RAM": {"name": "RAM (DRAM 2X)", "qty": 6518, "avgUsd": 9.6499, "currency": "USD"}, "VRT": {"name": "버티브홀딩스", "qty": 13, "avgUsd": 244.63, "currency": "USD"}, "KODEX_LEV": {"name": "코스닥150레버리지", "qty": 4150, "avgKrw": 5681, "currency": "KRW"}, "OKINS": {"name": "오킨스전자", "qty": 356, "avgKrw": 13424, "currency": "KRW", "peakKrw": 13500}, "YG1": {"name": "와이지-원", "qty": 656, "avgKrw": 12909, "currency": "KRW"}, "ORUM1": {"name": "오름테라퓨틱(계좌1)", "qty": 256, "avgKrw": 96653, "currency": "KRW"}, "ORUM2": {"name": "오름테라퓨틱(계좌2)", "qty": 1097, "avgKrw": 107117, "currency": "KRW"}, "ABCLON": {"name": "앱클론", "qty": 256, "avgKrw": 52744, "currency": "KRW"}}, "sniperTargets": {"okinsTargetKrw": 15000, "okinsTrailPct": -5, "ygSellKrw": 10150, "kqTrimKrw": 5100, "ramReboundUsd": 5.5}, "sniperLog": {}, "bioSeenIds": {}, "history": ["11/28: V10.0 7종목(8계좌)·현금 300만·양도세 0원 리셋 반영"]}</script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 12px; max-width: 600px; margin: auto; }
         .top-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -86,20 +86,20 @@
     </div>
 
     <div class="live-bar">
-        <div class="top-sync" id="top-sync-text">스냅샷: 2026-12-07 13:15 KST (₩1,314.3)</div>
+        <div class="top-sync" id="top-sync-text">스냅샷: 2026-12-07 16:58 KST (₩1,311.8)</div>
         <button class="btn-refresh" id="btn-live-refresh" onclick="fetchLiveDashboard()">🔄 실시간 새로고침</button>
     </div>
 
     <div class="kpi-grid">
         <div class="kpi-box">
             <div class="kpi-lbl">총 평가자산 (주식 + 현금)</div>
-            <div class="kpi-val" id="kpi-total-eval" style="color:#38bdf8;">10,677만 원</div>
-            <div class="kpi-sub" id="kpi-total-sub">주식 10,377만 · 현금 300만 (2.8%)</div>
+            <div class="kpi-val" id="kpi-total-eval" style="color:#38bdf8;">10,570만 원</div>
+            <div class="kpi-sub" id="kpi-total-sub">주식 10,270만 · 현금 300만 (2.8%)</div>
         </div>
         <div class="kpi-box">
             <div class="kpi-lbl">원화 환산 총 평가손익</div>
-            <div class="kpi-val neg" id="kpi-total-pnl">-17,565만 원</div>
-            <div class="kpi-sub" id="kpi-total-pnl-sub">주식 수익률 -62.86%</div>
+            <div class="kpi-val neg" id="kpi-total-pnl">-17,656만 원</div>
+            <div class="kpi-sub" id="kpi-total-pnl-sub">주식 수익률 -63.22%</div>
         </div>
         <div class="kpi-box">
             <div class="kpi-lbl">가용 현금 / 스윙 복리금고</div>
@@ -117,8 +117,8 @@
         <span>⚡ 글로벌 반도체 · HBM 4대 풍향계</span>
         <span id="live-status-badge" style="color:#4ade80;">● V10.0 LIVE</span>
     </div>
-    <div class="semi-grid"><div class="semi-tile"><div class="semi-top"><span>엔비디아</span><span class="neg" id="semi-pct-0">-11.25%</span></div><div class="semi-val" id="semi-val-0">$133.63</div></div><div class="semi-tile"><div class="semi-top"><span>마이크론</span><span class="neg" id="semi-pct-1">-6.70%</span></div><div class="semi-val" id="semi-val-1">$710.10</div></div><div class="semi-tile"><div class="semi-top"><span>삼성전자</span><span class="neg" id="semi-pct-2">-0.26%</span></div><div class="semi-val" id="semi-val-2">₩188,300</div></div><div class="semi-tile"><div class="semi-top"><span>SK하이닉스</span><span class="neg" id="semi-pct-3">-0.80%</span></div><div class="semi-val" id="semi-val-3">₩1,243,000</div></div></div>
-    <div class="q-grid"><div class="q-tile q-wait" id="q-tile-ram"><div class="q-name">RAM</div><div class="q-score" id="q-score-ram">⬜⬜⬜⬜</div><div class="q-st" id="q-st-ram">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-vrt"><div class="q-name">버티브</div><div class="q-score" id="q-score-vrt">⬜⬜⬜⬜</div><div class="q-st" id="q-st-vrt">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-kq"><div class="q-name">코스닥레버</div><div class="q-score" id="q-score-kq">⬜⬜⬜⬜</div><div class="q-st" id="q-st-kq">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-okins"><div class="q-name">오킨스</div><div class="q-score" id="q-score-okins">🟩🟩⬜⬜</div><div class="q-st" id="q-st-okins">칼날(2/4)</div></div><div class="q-tile q-wait" id="q-tile-yg"><div class="q-name">와이지원</div><div class="q-score" id="q-score-yg">⬜⬜⬜⬜</div><div class="q-st" id="q-st-yg">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-or1"><div class="q-name">오름테라</div><div class="q-score" id="q-score-or1">🟩⬜⬜⬜</div><div class="q-st" id="q-st-or1">관망(1/4)</div></div><div class="q-tile q-wait" id="q-tile-ab"><div class="q-name">앱클론</div><div class="q-score" id="q-score-ab">🟩⬜⬜⬜</div><div class="q-st" id="q-st-ab">관망(1/4)</div></div><div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">2.8%</div><div class="q-st" id="q-cash-man">300만 원</div></div></div>
+    <div class="semi-grid"><div class="semi-tile"><div class="semi-top"><span>엔비디아</span><span class="neg" id="semi-pct-0">-11.25%</span></div><div class="semi-val" id="semi-val-0">$133.63</div></div><div class="semi-tile"><div class="semi-top"><span>마이크론</span><span class="neg" id="semi-pct-1">-6.70%</span></div><div class="semi-val" id="semi-val-1">$710.10</div></div><div class="semi-tile"><div class="semi-top"><span>삼성전자</span><span class="neg" id="semi-pct-2">-1.75%</span></div><div class="semi-val" id="semi-val-2">₩185,500</div></div><div class="semi-tile"><div class="semi-top"><span>SK하이닉스</span><span class="neg" id="semi-pct-3">-1.52%</span></div><div class="semi-val" id="semi-val-3">₩1,234,000</div></div></div>
+    <div class="q-grid"><div class="q-tile q-wait" id="q-tile-ram"><div class="q-name">RAM</div><div class="q-score" id="q-score-ram">⬜⬜⬜⬜</div><div class="q-st" id="q-st-ram">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-vrt"><div class="q-name">버티브</div><div class="q-score" id="q-score-vrt">⬜⬜⬜⬜</div><div class="q-st" id="q-st-vrt">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-kq"><div class="q-name">코스닥레버</div><div class="q-score" id="q-score-kq">⬜⬜⬜⬜</div><div class="q-st" id="q-st-kq">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-okins"><div class="q-name">오킨스</div><div class="q-score" id="q-score-okins">🟩🟩⬜⬜</div><div class="q-st" id="q-st-okins">칼날(2/4)</div></div><div class="q-tile q-wait" id="q-tile-yg"><div class="q-name">와이지원</div><div class="q-score" id="q-score-yg">⬜⬜⬜⬜</div><div class="q-st" id="q-st-yg">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-or1"><div class="q-name">오름테라</div><div class="q-score" id="q-score-or1">⬜⬜⬜⬜</div><div class="q-st" id="q-st-or1">관망(0/4)</div></div><div class="q-tile q-wait" id="q-tile-ab"><div class="q-name">앱클론</div><div class="q-score" id="q-score-ab">🟩⬜⬜⬜</div><div class="q-st" id="q-st-ab">관망(1/4)</div></div><div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">2.8%</div><div class="q-st" id="q-cash-man">300만 원</div></div></div>
 
     <div class="tab-bar">
         <button class="tab-btn active" onclick="switchTab('tab-signals', this)">🎯 타점 · 수급</button>
@@ -162,7 +162,7 @@
                 <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-okins">40.2</b> <span class="sub">(36)</span></div>
                 <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-okins">-12.9%</b> <span class="sub">(-8%)</span></div>
                 <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-okins">0.35</b></div>
-                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-okins">0.5배</b></div>
+                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-okins">0.7배</b></div>
             </div>
             <div class="flow-row">👥 수급: <b id="sig-flow-okins">외인 -10.3만주 · 기관 +3.5만주 · 개인 +7.1만주</b> <span class="badge" id="sig-fbadge-okins">🟡 외인·기관 공방</span></div>
             
@@ -220,18 +220,18 @@
         </div>
         <div class="sig-box" style="border-left-color:#f87171;">
             <div class="sig-hd">
-                <div><b>🇰🇷 코스닥150레버 (4,150주)</b> <span id="sig-price-kq"><span class="sub">₩4,240 (-1.62%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-kq"><span class="neg">-25.4%</span></span></div>
-                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,17.6 8.0,11.0 12.0,12.7 16.0,12.4 20.0,18.0 24.0,20.1 28.0,18.0 32.0,14.0 36.0,20.8 40.0,22.0 44.0,17.4 48.0,19.2 52.0,18.6 56.0,9.5 60.0,5.4 64.0,7.7 68.0,7.8 72.0,4.0 76.0,12.6 80.0,13.4"/><circle cx="80.0" cy="13.4" r="3" fill="#f87171"/></svg></div>
+                <div><b>🇰🇷 코스닥150레버 (4,150주)</b> <span id="sig-price-kq"><span class="sub">₩4,180 (-3.02%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-kq"><span class="neg">-26.4%</span></span></div>
+                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,17.6 8.0,11.0 12.0,12.7 16.0,12.4 20.0,18.0 24.0,20.1 28.0,18.0 32.0,14.0 36.0,20.8 40.0,22.0 44.0,17.4 48.0,19.2 52.0,18.6 56.0,9.5 60.0,5.4 64.0,7.7 68.0,7.8 72.0,4.0 76.0,12.6 80.0,14.1"/><circle cx="80.0" cy="14.1" r="3" fill="#f87171"/></svg></div>
             </div>
             <div class="bar-bg"><div class="bar-fill" id="sig-bar-kq" style="width:0%;background:#38bdf8;"></div></div>
             <div class="metric-grid">
-                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-kq">46.3</b> <span class="sub">(34)</span></div>
-                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-kq">+1.5%</b> <span class="sub">(-9%)</span></div>
-                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-kq">0.53</b></div>
-                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-kq">0.8배</b></div>
+                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-kq">45.7</b> <span class="sub">(34)</span></div>
+                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-kq">+0.1%</b> <span class="sub">(-9%)</span></div>
+                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-kq">0.50</b></div>
+                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-kq">1.0배</b></div>
             </div>
             <div class="flow-row">👥 수급: <b id="sig-flow-kq">외인 -86.7만주 · 기관 -208.9만주 · 개인 +359.7만주</b> <span class="badge" id="sig-fbadge-kq">⚪ 개인주도(메이저매도)</span></div>
-            <div class="flow-row">📉 <span id="sig-decay-kq">10일: ETF +20.8% vs 코스닥150×2 (+22.4%) ➔ 괴리 -1.59%p [🟢 정상 추적]</span></div>
+            <div class="flow-row">📉 <span id="sig-decay-kq">10일: ETF +19.1% vs 코스닥150×2 (+20.5%) ➔ 괴리 -1.46%p [🟢 정상 추적]</span></div>
             <div class="pill-row">
                 <span class="pill pill-off" id="sig-p1-kq">⚫ 과매도</span>
                 <span class="pill pill-off" id="sig-p2-kq">⚫ 지지선</span>
@@ -242,15 +242,15 @@
         </div>
         <div class="sig-box" style="border-left-color:#fbbf24;">
             <div class="sig-hd">
-                <div><b>🔧 와이지-원 (656주)</b> <span id="sig-price-yg"><span class="sub">₩10,630 (-2.74%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-yg"><span class="neg">-17.7%</span></span></div>
-                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,12.1 8.0,12.6 12.0,13.9 16.0,14.2 20.0,15.5 24.0,14.5 28.0,14.0 32.0,15.5 36.0,19.9 40.0,22.0 44.0,19.6 48.0,21.9 52.0,19.6 56.0,14.4 60.0,9.1 64.0,9.5 68.0,8.0 72.0,4.0 76.0,7.0 80.0,8.8"/><circle cx="80.0" cy="8.8" r="3" fill="#fbbf24"/></svg></div>
+                <div><b>🔧 와이지-원 (656주)</b> <span id="sig-price-yg"><span class="sub">₩10,520 (-3.75%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-yg"><span class="neg">-18.5%</span></span></div>
+                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,12.1 8.0,12.6 12.0,13.9 16.0,14.2 20.0,15.5 24.0,14.5 28.0,14.0 32.0,15.5 36.0,19.9 40.0,22.0 44.0,19.6 48.0,21.9 52.0,19.6 56.0,14.4 60.0,9.1 64.0,9.5 68.0,8.0 72.0,4.0 76.0,7.0 80.0,9.5"/><circle cx="80.0" cy="9.5" r="3" fill="#fbbf24"/></svg></div>
             </div>
             <div class="bar-bg"><div class="bar-fill" id="sig-bar-yg" style="width:0%;background:#38bdf8;"></div></div>
             <div class="metric-grid">
-                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-yg">53.7</b> <span class="sub">(38)</span></div>
-                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-yg">+8.1%</b> <span class="sub">(-7%)</span></div>
-                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-yg">0.74</b></div>
-                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-yg">0.4배</b></div>
+                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-yg">52.6</b> <span class="sub">(38)</span></div>
+                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-yg">+7.1%</b> <span class="sub">(-7%)</span></div>
+                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-yg">0.71</b></div>
+                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-yg">0.6배</b></div>
             </div>
             <div class="flow-row">👥 수급: <b id="sig-flow-yg">외인 -3.9만주 · 기관 +10.0만주 · 개인 -5.9만주</b> <span class="badge" id="sig-fbadge-yg">🟢 기관 순매수 주도</span></div>
             
@@ -264,15 +264,15 @@
         </div>
         <div class="sig-box" style="border-left-color:#c084fc;">
             <div class="sig-hd">
-                <div><b>🧬 오름테라퓨틱 (1,353주)</b> <span id="sig-price-or1"><span class="sub">₩16,820 (-1.92%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-or1"><span class="neg">-84.3%</span></span></div>
-                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,16.3 8.0,14.9 12.0,15.0 16.0,14.5 20.0,18.6 24.0,19.4 28.0,19.9 32.0,17.3 36.0,20.5 40.0,22.0 44.0,21.0 48.0,19.6 52.0,20.6 56.0,12.2 60.0,7.2 64.0,8.3 68.0,6.0 72.0,4.0 76.0,7.7 80.0,8.8"/><circle cx="80.0" cy="8.8" r="3" fill="#c084fc"/></svg></div>
+                <div><b>🧬 오름테라퓨틱 (1,353주)</b> <span id="sig-price-or1"><span class="sub">₩16,350 (-4.66%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-or1"><span class="neg">-84.7%</span></span></div>
+                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,16.3 8.0,14.9 12.0,15.0 16.0,14.5 20.0,18.6 24.0,19.4 28.0,19.9 32.0,17.3 36.0,20.5 40.0,22.0 44.0,21.0 48.0,19.6 52.0,20.6 56.0,12.2 60.0,7.2 64.0,8.3 68.0,6.0 72.0,4.0 76.0,7.7 80.0,10.2"/><circle cx="80.0" cy="10.2" r="3" fill="#c084fc"/></svg></div>
             </div>
-            <div class="bar-bg"><div class="bar-fill" id="sig-bar-or1" style="width:25%;background:#38bdf8;"></div></div>
+            <div class="bar-bg"><div class="bar-fill" id="sig-bar-or1" style="width:0%;background:#38bdf8;"></div></div>
             <div class="metric-grid">
-                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-or1">51.5</b> <span class="sub">(32)</span></div>
-                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-or1">+12.6%</b> <span class="sub">(-11%)</span></div>
-                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-or1">0.76</b></div>
-                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-or1">0.5배</b></div>
+                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-or1">49.3</b> <span class="sub">(32)</span></div>
+                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-or1">+9.7%</b> <span class="sub">(-11%)</span></div>
+                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-or1">0.70</b></div>
+                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-or1">0.8배</b></div>
             </div>
             <div class="flow-row">👥 수급: <b id="sig-flow-or1">외인 +1.6만주 · 기관 -5.2만주 · 개인 +3.5만주</b> <span class="badge" id="sig-fbadge-or1">🟡 외인·기관 공방</span></div>
             
@@ -280,21 +280,21 @@
                 <span class="pill pill-off" id="sig-p1-or1">⚫ 과매도</span>
                 <span class="pill pill-off" id="sig-p2-or1">⚫ 지지선</span>
                 <span class="pill pill-off" id="sig-p3-or1">⚫ MACD↑</span>
-                <span class="pill pill-on" id="sig-p4-or1">🟢 실수급</span>
+                <span class="pill pill-off" id="sig-p4-or1">⚫ 실수급</span>
             </div>
-            <div class="sig-ft"><span class="" id="sig-txt-or1">⏸ 중립·관망 (1/4)</span><span class="warn" id="sig-cash-or1">➔ 현금 300만 보존 · 반등 대기</span></div>
+            <div class="sig-ft"><span class="" id="sig-txt-or1">⏸ 중립·관망 (0/4)</span><span class="warn" id="sig-cash-or1">➔ 현금 300만 보존 · 반등 대기</span></div>
         </div>
         <div class="sig-box" style="border-left-color:#4ade80;">
             <div class="sig-hd">
-                <div><b>🧬 앱클론 (256주)</b> <span id="sig-price-ab"><span class="sub">₩20,550 (-5.95%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-ab"><span class="neg">-61.0%</span></span></div>
-                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,21.6 8.0,12.4 12.0,15.1 16.0,11.1 20.0,10.9 24.0,6.6 28.0,5.3 32.0,5.9 36.0,9.6 40.0,7.2 44.0,8.5 48.0,9.9 52.0,22.0 56.0,4.0 60.0,17.0 64.0,17.0 68.0,19.6 72.0,5.3 76.0,15.1 80.0,20.0"/><circle cx="80.0" cy="20.0" r="3" fill="#4ade80"/></svg></div>
+                <div><b>🧬 앱클론 (256주)</b> <span id="sig-price-ab"><span class="sub">₩20,450 (-6.41%)</span></span><br><span class="sub">20일 추세 &amp; 내 수익:</span> <span id="sig-ret-ab"><span class="neg">-61.2%</span></span></div>
+                <div style="text-align:right;"><svg width="84" height="26" viewBox="0 0 84 26" style="overflow:visible;"><polyline fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="4.0,21.6 8.0,12.4 12.0,15.1 16.0,11.1 20.0,10.9 24.0,6.6 28.0,5.3 32.0,5.9 36.0,9.6 40.0,7.2 44.0,8.5 48.0,9.9 52.0,22.0 56.0,4.0 60.0,17.0 64.0,17.0 68.0,19.6 72.0,5.3 76.0,15.1 80.0,20.3"/><circle cx="80.0" cy="20.3" r="3" fill="#4ade80"/></svg></div>
             </div>
             <div class="bar-bg"><div class="bar-fill" id="sig-bar-ab" style="width:25%;background:#38bdf8;"></div></div>
             <div class="metric-grid">
-                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-ab">46.3</b> <span class="sub">(32)</span></div>
-                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-ab">-9.2%</b> <span class="sub">(-11%)</span></div>
-                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-ab">0.17</b></div>
-                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-ab">0.6배</b></div>
+                <div class="m-cell"><span class="sub">RSI(14)</span><br><b id="sig-rsi-ab">46.1</b> <span class="sub">(32)</span></div>
+                <div class="m-cell"><span class="sub">20일 이격</span><br><b id="sig-disp-ab">-9.7%</b> <span class="sub">(-11%)</span></div>
+                <div class="m-cell"><span class="sub">볼린저 %B</span><br><b id="sig-pctb-ab">0.15</b></div>
+                <div class="m-cell"><span class="sub">거래량</span><br><b id="sig-vol-ab">0.9배</b></div>
             </div>
             <div class="flow-row">👥 수급: <b id="sig-flow-ab">외인 -4.8만주 · 기관 -3.6만주 · 개인 +7.8만주</b> <span class="badge" id="sig-fbadge-ab">⚪ 개인주도(메이저매도)</span></div>
             
@@ -329,16 +329,16 @@
         <div class="card">
             <h2>💼 보유 8계좌 상세 평가 &amp; 자산 비중</h2>
             <div style="width:210px;margin:0 auto 12px auto;"><canvas id="pfChart"></canvas></div>
-            <div class="row"><span><b>RAM (DRAM 2X)</b> (<span id="h-ram-q">6,518</span>주 · $<span id="h-ram-a">9.6499</span>)<br><span class="sub" id="h-ram-s">현재 $5.02 (🌙애프터)</span></span><span class="neg" id="h-ram-v" style="text-align:right;">-47.98%<br>4,300만 (-3,967만)</span></div>
-            <div class="row"><span><b>코스닥150레버리지</b> (<span id="h-kq-q">4,150</span>주 · ₩5,681)<br><span class="sub" id="h-kq-s">현재 ₩4,240 (-1.62%)</span></span><span class="neg" id="h-kq-v" style="text-align:right;">-25.37%<br>1,759만 (-599만)</span></div>
-            <div class="row"><span><b>오름테라퓨틱(계좌2)</b> (1,097주 · ₩107,117)<br><span class="sub" id="h-or2-s">현재 ₩16,820 (-1.92%)</span></span><span class="neg" id="h-or2-v" style="text-align:right;">-84.30%<br>1,845만 (-9,906만)</span></div>
-            <div class="row"><span><b>와이지-원</b> (<span id="h-yg-q">656</span>주 · ₩12,909)<br><span class="sub" id="h-yg-s">현재 ₩10,630 (-2.74%)</span></span><span class="neg" id="h-yg-v" style="text-align:right;">-17.65%<br>697만 (-150만)</span></div>
-            <div class="row"><span><b>앱클론</b> (256주 · ₩52,744)<br><span class="sub" id="h-ab-s">현재 ₩20,550 (-5.95%)</span></span><span class="neg" id="h-ab-v" style="text-align:right;">-61.04%<br>526만 (-825만)</span></div>
+            <div class="row"><span><b>RAM (DRAM 2X)</b> (<span id="h-ram-q">6,518</span>주 · $<span id="h-ram-a">9.6499</span>)<br><span class="sub" id="h-ram-s">현재 $5.02 (🌙애프터)</span></span><span class="neg" id="h-ram-v" style="text-align:right;">-47.98%<br>4,292만 (-3,959만)</span></div>
+            <div class="row"><span><b>코스닥150레버리지</b> (<span id="h-kq-q">4,150</span>주 · ₩5,681)<br><span class="sub" id="h-kq-s">현재 ₩4,180 (-3.02%)</span></span><span class="neg" id="h-kq-v" style="text-align:right;">-26.42%<br>1,734만 (-623만)</span></div>
+            <div class="row"><span><b>오름테라퓨틱(계좌2)</b> (1,097주 · ₩107,117)<br><span class="sub" id="h-or2-s">현재 ₩16,350 (-4.66%)</span></span><span class="neg" id="h-or2-v" style="text-align:right;">-84.74%<br>1,793만 (-9,958만)</span></div>
+            <div class="row"><span><b>와이지-원</b> (<span id="h-yg-q">656</span>주 · ₩12,909)<br><span class="sub" id="h-yg-s">현재 ₩10,520 (-3.75%)</span></span><span class="neg" id="h-yg-v" style="text-align:right;">-18.51%<br>690만 (-157만)</span></div>
+            <div class="row"><span><b>앱클론</b> (256주 · ₩52,744)<br><span class="sub" id="h-ab-s">현재 ₩20,450 (-6.41%)</span></span><span class="neg" id="h-ab-v" style="text-align:right;">-61.23%<br>523만 (-827만)</span></div>
             <div class="row"><span><b>오킨스전자</b> (<span id="h-okins-q">356</span>주 · ₩13,424)<br><span class="sub" id="h-okins-s">현재 ₩14,000 (-3.85%)</span></span><span class="pos" id="h-okins-v" style="text-align:right;">+4.29%<br>498만 (+20만)</span></div>
-            <div class="row"><span><b>오름테라퓨틱(계좌1)</b> (256주 · ₩96,653)<br><span class="sub" id="h-or1-s">현재 ₩16,820 (-1.92%)</span></span><span class="neg" id="h-or1-v" style="text-align:right;">-82.60%<br>430만 (-2,044만)</span></div>
-            <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">13</span>주 · $244.63)<br><span class="sub" id="h-vrt-s">현재 $187.25 (🌙애프터)</span></span><span class="neg" id="h-vrt-v" style="text-align:right;">-23.46%<br>319만 (-99만)</span></div>
+            <div class="row"><span><b>오름테라퓨틱(계좌1)</b> (256주 · ₩96,653)<br><span class="sub" id="h-or1-s">현재 ₩16,350 (-4.66%)</span></span><span class="neg" id="h-or1-v" style="text-align:right;">-83.08%<br>418만 (-2,056만)</span></div>
+            <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">13</span>주 · $244.63)<br><span class="sub" id="h-vrt-s">현재 $187.25 (🌙애프터)</span></span><span class="neg" id="h-vrt-v" style="text-align:right;">-23.46%<br>319만 (-98만)</span></div>
         </div>
-        <div class="card"><h2>📰 최근 48시간 핵심 속보</h2><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/07 08:00 | 한국경제</span></div><a href="https://news.google.com/rss/articles/CBMiWkFVX3lxTE1mQndfWGpTTVJHamlzZGd0bjhpd1Q4Sk81d29raHZXRElfVVBYZHFCSVBmbE5jLTdFRlRjMHFWWG9yeXRfQ2hoNUYyT2V3OTdvc2Y4M1gwamdnZw?oc=5" target="_blank">엔비디아, 자체 맞춤형 HBM, 퀄 단계 진입…"2028년 생산할 것"</a></div><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/07 11:01 | 보안뉴스</span></div><a href="https://news.google.com/rss/articles/CBMia0FVX3lxTE9pZUE1d090ZnZCZE0xOWx4aU5GZVZXbVFvcXpQS01mbDdBVGFIazF6WE1DUm1NRXRyRXNOeGhzeEVlYmlxMnZfd1Fnc2ZoaVlQVmtIWlNiai1Rdk5VZTRwR09rZUgtUTA2c29B?oc=5" target="_blank">NHN두레이 이어 NHN클라우드 해킹... 엔비디아 GPU 드라이버 취약점 때문</a></div></div>
+        <div class="card"><h2>📰 최근 48시간 핵심 속보</h2><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/07 11:29 | 연합뉴스</span></div><a href="https://news.google.com/rss/articles/CBMiW0FVX3lxTFA3R19xS1JzRXd1X21ua3FwaG1ENFdvRHhhaFVtdzdrU0JtNjFjVTNyRGI0RXBOWUhoTFF0aUdueEE4anVhMmNVaFZBX2VDY056cjlFN012WjgydDjSAWBBVV95cUxPX1BQQ3hjZ3hUTC01S3ZoVE9WbDFWR3BWal9vVkIzWmNYTUNSaWsxNERuVzNHWkZvQVJXMDV0TnBUYlFkdjEwNGZuVmdqTENwRkY2LV9raEJrdG10US1tREI?oc=5" target="_blank">대만 엔비디아 직원, AI서버 74대 中밀수출…"일부 日 경유"</a></div><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/07 12:18 | 중앙일보</span></div><a href="https://news.google.com/rss/articles/CBMiVkFVX3lxTFBLVnBTR2pVeHRDOWJ4dnEwZDdhdjdIT3pONFk3SVRiNjNuVzc2X0Jwbko2cWpzWFlvdU1WekpuY3dvZm5GOXN1TUQwVWRsMllyYndYZGRB?oc=5" target="_blank">엔비디아 또 뚫렸다…대만 직원, AI서버 74대 中 밀수출 적발</a></div></div>
     </div>
 
     <script>
@@ -357,7 +357,7 @@
             data: {
                 labels: ['반도체·AI(RAM·오킨스·VRT)', '바이오(오름·앱클론)', '코스닥150레버리지', '와이지-원', '가용현금'],
                 datasets: [{
-                    data: [5118, 2801, 1759, 697, 300],
+                    data: [5109, 2735, 1734, 690, 300],
                     backgroundColor: ['#38bdf8', '#c084fc', '#f87171', '#fbbf24', '#4ade80'],
                     borderWidth: 0
                 }]
