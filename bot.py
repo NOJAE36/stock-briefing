@@ -19,7 +19,6 @@ QUIET_NIGHT_MODE = True
 CACHE_BUST = datetime.datetime.now().strftime("%m%d%H%M")
 DASHBOARD_URL = f"https://{GITHUB_REPO.split('/')[0]}.github.io/{GITHUB_REPO.split('/')[1]}/?v={CACHE_BUST}" if '/' in GITHUB_REPO else f"https://nojae36.github.io/stock-briefing/?v={CACHE_BUST}"
 
-# [V10.1 기본 포트폴리오] 앱클론 전량 매도 반영 · 6종목(7계좌) + 가용현금 1,000만 원
 PORTFOLIO = {
     "RAM": {"name": "RAM (DRAM 2X)", "symbol": "RAM", "avg_usd": 9.6499, "qty": 6518, "fallback_usd": 4.29},
     "VRT": {"name": "버티브홀딩스", "symbol": "VRT", "avg_usd": 244.63, "qty": 13, "fallback_usd": 178.71},
@@ -30,6 +29,12 @@ PORTFOLIO = {
     "ORUM2": {"name": "오름테라퓨틱(계좌2)", "tickers": ["475830.KQ", "475830.KS"], "code6": "475830", "avg_krw": 107117, "qty": 1097, "fallback_krw": 15730},
     "CASH": {"name": "가용 현금", "eval_krw": 10001600}
 }
+
+DEFAULT_REALIZED_TRADES = [
+    {"id": "INIT_20261221_ABCLON", "date": "2026-12-21", "market": "KR", "name": "앱클론", "qty": 256, "buyAvg": 52744, "sellPrice": 27350, "currency": "KRW", "proceedsKrw": 7001600, "pnlKrw": -6500864, "retPct": -48.15, "note": "전량 청산"},
+    {"id": "INIT_2026_US_KAKAO", "date": "2026-11-18", "market": "US", "name": "카카오 해외주식(누적)", "qty": 0, "buyAvg": 0, "sellPrice": 0, "currency": "KRW", "proceedsKrw": 0, "pnlKrw": 660510, "retPct": None, "note": "계좌 조회 확정"},
+    {"id": "INIT_2026_US_MIRAE", "date": "2026-11-18", "market": "US", "name": "미래에셋 해외주식(누적)", "qty": 0, "buyAvg": 0, "sellPrice": 0, "currency": "KRW", "proceedsKrw": 0, "pnlKrw": -430535, "retPct": None, "note": "CETX 포함 확정"}
+]
 
 SEMI_PEERS = [
     {"symbol": "NVDA", "name": "엔비디아", "is_kr": False, "fallback": 160.0},
@@ -59,12 +64,13 @@ def detect_cloudflare_worker_url():
 
 def sync_state_from_worker(worker_url):
     default_state = {
-        "version": "10.1",
+        "version": "10.2",
         "cashKrw": 10001600,
         "swingVaultKrw": 0,
         "tax": {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0},
         "sniperTargets": {"okinsTargetKrw": 15000, "okinsTrailPct": -5.0, "ygSellKrw": 10150, "kqTrimKrw": 5100, "ramReboundUsd": 5.50},
-        "history": ["12/21: 앱클론 256주(₩27,350) 전량 매도 (+700만) · V10.1 6종목 체제 전환"]
+        "realizedTrades": DEFAULT_REALIZED_TRADES,
+        "history": ["12/21: 앱클론 256주(₩27,350) 전량 매도 (-650만 확정 · +700만 현금 확보)"]
     }
     if not worker_url:
         return default_state
@@ -72,7 +78,7 @@ def sync_state_from_worker(worker_url):
         resp = requests.get(f"{worker_url}?mode=state&t={CACHE_BUST}", timeout=8)
         if resp.status_code == 200:
             st = resp.json()
-            if st.get("version") == "10.1" and "core" in st:
+            if st.get("version") == "10.2" and "core" in st:
                 for k, v in st["core"].items():
                     if k in PORTFOLIO:
                         PORTFOLIO[k]["qty"] = int(v.get("qty", PORTFOLIO[k]["qty"]))
@@ -82,10 +88,60 @@ def sync_state_from_worker(worker_url):
                             PORTFOLIO[k]["avg_krw"] = float(v["avgKrw"])
                         if "peakKrw" in v:
                             PORTFOLIO[k]["peak_krw"] = float(v["peakKrw"])
+                if not isinstance(st.get("realizedTrades"), list):
+                    st["realizedTrades"] = DEFAULT_REALIZED_TRADES
                 return st
     except Exception:
         pass
     return default_state
+
+def calc_realized_stats(trades):
+    kr_pnl, us_pnl, prof, loss, wins, losses = 0, 0, 0, 0, 0, 0
+    for tr in (trades or []):
+        pnl = int(round(float(tr.get("pnlKrw", 0))))
+        if tr.get("market") == "US":
+            us_pnl += pnl
+        else:
+            kr_pnl += pnl
+        if pnl > 0:
+            prof += pnl
+            wins += 1
+        elif pnl < 0:
+            loss += pnl
+            losses += 1
+    net_pnl = prof + loss
+    tot_cnt = wins + losses
+    win_rate = int(round((wins / tot_cnt) * 100)) if tot_cnt > 0 else 0
+    return {
+        "kr_pnl": kr_pnl, "us_pnl": us_pnl, "prof": prof, "loss": loss,
+        "net_pnl": net_pnl, "wins": wins, "losses": losses, "win_rate": win_rate
+    }
+
+def render_realized_rows_html(trades):
+    if not trades:
+        return '<div class="sub">기록된 매도 확정 내역이 없습니다.</div>'
+    rows = []
+    for tr in trades[:15]:
+        pnl = int(round(float(tr.get("pnlKrw", 0))))
+        p_cls = "pos" if pnl >= 0 else "neg"
+        mkt = "🇺🇸해외" if tr.get("market") == "US" else "🇰🇷국내"
+        qty = int(tr.get("qty", 0))
+        if qty > 0:
+            if tr.get("currency") == "USD":
+                detail = f"{qty:,}주 · ${float(tr.get('buyAvg', 0)):.2f} ➔ ${float(tr.get('sellPrice', 0)):.2f}"
+            else:
+                detail = f"{qty:,}주 · ₩{int(round(float(tr.get('buyAvg', 0)))):,} ➔ ₩{int(round(float(tr.get('sellPrice', 0)))):,}"
+        else:
+            detail = tr.get("note", "확정 기록")
+        ret_val = tr.get("retPct")
+        ret_str = f" ({float(ret_val):+.1f}%)" if ret_val is not None else ""
+        rows.append(
+            f'<div class="row">'
+            f'<span><span class="badge" style="margin-left:0;margin-right:4px;">{mkt}</span><b>{tr.get("name", "")}</b> <span class="sub">{str(tr.get("date", ""))[2:]}</span><br><span class="sub">{detail}</span></span>'
+            f'<span class="{p_cls}" style="text-align:right;">{pnl:+,}원<br><span class="sub" style="color:inherit;">{pnl//10000:+,}만{ret_str}</span></span>'
+            f'</div>'
+        )
+    return "".join(rows)
 
 def parse_kor_quant(v):
     if isinstance(v, (int, float)):
@@ -450,7 +506,7 @@ def build_dday_section(now_kst):
             img_events.append({"dday": dday_str, "urgent": diff <= 7, "title": ev["title"], "date": ev["date"][5:]})
     return "".join(html_badges), img_events
 
-def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, semi_peers, stocks_info, img_events):
+def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, semi_peers, stocks_info, img_events):
     reg_font_path, bold_font_path = ensure_korean_fonts()
     f_title = load_font(bold_font_path, 25)
     f_sub = load_font(reg_font_path, 15)
@@ -469,15 +525,16 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, semi_peers, 
     img = Image.new("RGB", (W, H), "#070b14")
     draw = ImageDraw.Draw(img)
 
-    draw.text((28, 20), "마스터 비주얼 관제탑 V10.1 (6종목·현금1,000만)", font=f_title, fill="#38bdf8")
+    draw.text((28, 20), "마스터 비주얼 관제탑 V10.2 (6종목·확정손익장부)", font=f_title, fill="#38bdf8")
     draw.text((W - 28, 26), f"동기화: {now_str} | 환율 ₩{krw_p:,.1f}", font=f_sub, fill="#94a3b8", anchor="ra")
 
     pnl_col = "#4ade80" if kpi["total_pnl"] >= 0 else "#f87171"
+    real_col = "#4ade80" if r_stats["net_pnl"] >= 0 else "#f87171"
     kpis = [
         ("총 평가자산 (주식 + 현금)", f"{kpi['total_eval']//10000:,}만 원", f"주식 {kpi['stock_eval']//10000:,}만 + 현금 {kpi['rem_cash']//10000:,}만 ({kpi['cash_ratio']:.1f}%)", "#38bdf8"),
-        ("원화 환산 총 평가손익", f"{kpi['total_pnl']//10000:+,}만 원", f"보유주식 수익률 {kpi['stock_ret']:+.2f}%", pnl_col),
-        ("가용 현금 / 스윙 복리금고", f"{kpi['rem_cash']//10000:,}만 / {kpi['vault']//10000:+,}만", "앱클론 청산 반영 · 현금비중 10% 확보", "#4ade80"),
-        ("2026 예상 해외주식 양도세", f"{tax_info['est_tax']//10000:,}만 원", f"잔여 비과세 한도 {tax_info['rem_free']//10000:,}만 원", "#fbbf24")
+        ("보유주식 미실현 평가손익", f"{kpi['total_pnl']//10000:+,}만 원", f"보유주식 수익률 {kpi['stock_ret']:+.2f}%", pnl_col),
+        ("매도 확정 순손익 (승률)", f"{r_stats['net_pnl']//10000:+,}만 원 ({r_stats['win_rate']}%)", f"익절 +{r_stats['prof']//10000:,}만 / 손절 {r_stats['loss']//10000:,}만", real_col),
+        ("2026 잔여 해외 비과세 한도", f"{tax_info['rem_free']//10000:,}만 원", f"예상 양도세 {tax_info['est_tax']//10000:,}만 (해외순익 {tax_info['net_gain']//10000:+,}만)", "#fbbf24")
     ]
     for idx, (lbl, val, sub, col) in enumerate(kpis):
         r, c = idx // 2, idx % 2
@@ -664,6 +721,10 @@ def main():
     rem_free = max(0, 2500000 - max(0, net_gain))
     tax_info = {"net_gain": net_gain, "est_tax": est_tax, "rem_free": rem_free}
 
+    realized_trades = synced_state.get("realizedTrades", DEFAULT_REALIZED_TRADES)
+    r_stats = calc_realized_stats(realized_trades)
+    realized_rows_html = render_realized_rows_html(realized_trades)
+
     stock_cost = ram["cost_krw"] + vrt["cost_krw"] + kq["cost_krw"] + okins["cost_krw"] + yg["cost_krw"] + or1_h["cost_krw"] + or2_h["cost_krw"]
     stock_eval = ram["eval_krw"] + vrt["eval_krw"] + kq["eval_krw"] + okins["eval_krw"] + yg["eval_krw"] + or1_h["eval_krw"] + or2_h["eval_krw"]
     total_pnl = stock_eval - stock_cost
@@ -692,7 +753,6 @@ def main():
 
     semi_bar_html = "".join([f'<div class="semi-tile"><div class="semi-top"><span>{sp["name"]}</span><span class="{"pos" if sp["pct"]>=0 else "neg"}" id="semi-pct-{idx}">{sp["pct"]:+.2f}%</span></div><div class="semi-val" id="semi-val-{idx}">{sp["price_str"]}</div></div>' for idx, sp in enumerate(semi_peers)])
 
-    # 4×2 퀵 그리드 (6종목 + 현금비중 + 잔여 비과세 한도 = 8칸 균형 배치)
     quick_grid_html = (
         render_quick_tile("ram", "RAM", ram) +
         render_quick_tile("vrt", "버티브", vrt) +
@@ -701,7 +761,7 @@ def main():
         render_quick_tile("yg", "와이지원", yg) +
         render_quick_tile("or1", "오름테라", or1_h) +
         f'<div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">{cash_ratio:.1f}%</div><div class="q-st" id="q-cash-man">{rem_cash//10000:,}만 원</div></div>' +
-        f'<div class="q-tile q-wait"><div class="q-name">비과세한도</div><div class="q-score" style="color:#fbbf24;font-weight:800;" id="q-tax-free">{rem_free//10000:,}만</div><div class="q-st">예상세 0원</div></div>'
+        f'<div class="q-tile q-wait"><div class="q-name">확정손익</div><div class="q-score {"pos" if r_stats["net_pnl"]>=0 else "neg"}" style="font-weight:800;" id="q-real-net">{r_stats["net_pnl"]//10000:+,}만</div><div class="q-st" id="q-real-wr">승률 {r_stats["win_rate"]}%</div></div>'
     )
 
     cls_fn = lambda r: "pos" if r >= 0 else "neg"
@@ -716,15 +776,16 @@ def main():
 
     state_json_str = json.dumps(synced_state, ensure_ascii=False)
     pnl_color = cls_fn(total_pnl)
+    real_color = cls_fn(r_stats["net_pnl"])
 
     html = f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>마스터 관제탑 V10.1 (6종목 3-Tab)</title>
+    <title>마스터 관제탑 V10.2 (확정손익 장부)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script id="v101-state-backup" type="application/json">{state_json_str}</script>
+    <script id="v102-state-backup" type="application/json">{state_json_str}</script>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 12px; max-width: 600px; margin: auto; }}
         .top-hd {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }}
@@ -761,6 +822,8 @@ def main():
         .row:last-child {{ border-bottom: none; }}
         .sub {{ font-size: 0.71rem; color: #94a3b8; }}
         .badge {{ background: #1e293b; color: #38bdf8; padding: 2px 5px; border-radius: 4px; font-size: 0.66rem; margin-left: 3px; border: 1px solid #334155; }}
+        .real-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #0b1120; padding: 8px; border-radius: 8px; margin-bottom: 10px; text-align: center; }}
+        .real-cell {{ border: 1px solid #1e293b; border-radius: 6px; padding: 6px 4px; }}
         .dday-row {{ display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.76rem; }}
         .dday-tag {{ padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 0.68rem; min-width: 40px; text-align: center; }}
         .dday-urgent {{ background: #ef4444; color: #fff; }}
@@ -800,7 +863,7 @@ def main():
 </head>
 <body>
     <div class="top-hd">
-        <div class="top-title">🛡️ 마스터 관제탑 V10.1 (6종목 3-Tab)</div>
+        <div class="top-title">🛡️ 마스터 관제탑 V10.2 (확정손익 장부)</div>
         <a href="dashboard_card.png" target="_blank" style="font-size:0.71rem;color:#2dd4bf;border:1px solid #2dd4bf;padding:3px 8px;border-radius:5px;">🖼️ 요약이미지</a>
     </div>
 
@@ -816,25 +879,25 @@ def main():
             <div class="kpi-sub" id="kpi-total-sub">주식 {stock_eval//10000:,}만 · 현금 {rem_cash//10000:,}만 ({cash_ratio:.1f}%)</div>
         </div>
         <div class="kpi-box">
-            <div class="kpi-lbl">원화 환산 총 평가손익</div>
+            <div class="kpi-lbl">보유주식 미실현 손익</div>
             <div class="kpi-val {pnl_color}" id="kpi-total-pnl">{total_pnl//10000:+,}만 원</div>
             <div class="kpi-sub" id="kpi-total-pnl-sub">주식 수익률 {stock_ret:+.2f}%</div>
         </div>
         <div class="kpi-box">
-            <div class="kpi-lbl">가용 현금 / 스윙 복리금고</div>
-            <div class="kpi-val" id="kpi-cash-vault"><span style="color:#4ade80;">{rem_cash//10000:,}만</span> / <span style="color:#38bdf8;">{vault//10000:+,}만</span></div>
-            <div class="kpi-sub">앱클론 청산 반영 · 6종목 연동</div>
+            <div class="kpi-lbl">매도 확정 순손익 (승률)</div>
+            <div class="kpi-val {real_color}" id="kpi-real-net">{r_stats['net_pnl']//10000:+,}만 원</div>
+            <div class="kpi-sub" id="kpi-real-sub">익절 +{r_stats['prof']//10000:,}만 / 손절 {r_stats['loss']//10000:,}만 ({r_stats['win_rate']}%)</div>
         </div>
         <div class="kpi-box">
-            <div class="kpi-lbl">2026 잔여 비과세 한도</div>
+            <div class="kpi-lbl">2026 잔여 해외 비과세 한도</div>
             <div class="kpi-val" id="kpi-tax-val" style="color:#fbbf24;">{rem_free//10000:,}만 원</div>
-            <div class="kpi-sub" id="kpi-tax-sub">예상 양도세 {est_tax//10000:,}만 (순익 {net_gain//10000:+,}만)</div>
+            <div class="kpi-sub" id="kpi-tax-sub">예상 양도세 {est_tax//10000:,}만 (해외순익 {net_gain//10000:+,}만)</div>
         </div>
     </div>
 
     <div class="semi-hd">
         <span>⚡ 글로벌 반도체 · HBM 4대 풍향계</span>
-        <span id="live-status-badge" style="color:#4ade80;">● V10.1 LIVE</span>
+        <span id="live-status-badge" style="color:#4ade80;">● V10.2 LIVE</span>
     </div>
     <div class="semi-grid">{semi_bar_html}</div>
     <div class="q-grid">{quick_grid_html}</div>
@@ -842,7 +905,7 @@ def main():
     <div class="tab-bar">
         <button class="tab-btn active" onclick="switchTab('tab-signals', this)">🎯 타점 · 수급</button>
         <button class="tab-btn" onclick="switchTab('tab-bio', this)">🧬 오름 · 일정</button>
-        <button class="tab-btn" onclick="switchTab('tab-holdings', this)">💼 보유 · 뉴스</button>
+        <button class="tab-btn" onclick="switchTab('tab-holdings', this)">💼 보유 · 확정손익</button>
     </div>
 
     <div id="tab-signals" class="tab-panel active">
@@ -864,7 +927,7 @@ def main():
                         <div class="range-dot" id="ok-dot" style="left:{ok_pos}%;"></div>
                     </div>
                 </div>
-                <div class="sub">💡 확보 현금 1,000만 원(9.8%) · 와이지-원 ₩10,150+ 추가 현금화 5분 스나이퍼 연동 중</div>
+                <div class="sub">💡 확보 현금 1,000만 원 · 와이지-원 ₩10,150+ 반등 매도 5분 스나이퍼 연동 중</div>
             </div>
         </div>
         <div class="card">
@@ -888,6 +951,16 @@ def main():
     </div>
 
     <div id="tab-holdings" class="tab-panel">
+        <div class="card">
+            <h2>📜 매도 확정 손익 장부 (Realized P&amp;L)</h2>
+            <div class="real-grid">
+                <div class="real-cell"><div class="sub">🇰🇷 국내 확정</div><div class="{cls_fn(r_stats['kr_pnl'])}" id="r-kr-pnl">{r_stats['kr_pnl']//10000:+,}만</div></div>
+                <div class="real-cell"><div class="sub">🇺🇸 해외 확정</div><div class="{cls_fn(r_stats['us_pnl'])}" id="r-us-pnl">{r_stats['us_pnl']//10000:+,}만</div></div>
+                <div class="real-cell"><div class="sub">🎯 승률 ({r_stats['wins']}승 {r_stats['losses']}패)</div><div style="color:#38bdf8;font-weight:bold;" id="r-win-rate">{r_stats['win_rate']}%</div></div>
+            </div>
+            <div id="realized-list">{realized_rows_html}</div>
+        </div>
+
         <div class="card">
             <h2>💼 보유 7계좌 상세 평가 &amp; 자산 비중</h2>
             <div style="width:210px;margin:0 auto 12px auto;"><canvas id="pfChart"></canvas></div>
@@ -927,7 +1000,7 @@ def main():
         }});
 
         function fmtMan(v) {{
-            const m = Math.round(v / 10000);
+            const m = Math.round((v || 0) / 10000);
             return (m >= 0 ? "+" : "") + m.toLocaleString() + "만";
         }}
 
@@ -964,12 +1037,46 @@ def main():
             setTxt("sig-cash-" + keyId, "➔ " + m.cash);
         }}
 
+        function renderRealizedLive(trades, rs) {{
+            if (!rs) return;
+            const netEl = document.getElementById("kpi-real-net");
+            if (netEl) {{ netEl.textContent = fmtMan(rs.netPnlKrw) + " 원"; netEl.className = "kpi-val " + (rs.netPnlKrw >= 0 ? "pos" : "neg"); }}
+            setTxt("kpi-real-sub", `익절 +${{Math.round(rs.totalProfitKrw / 10000).toLocaleString()}}만 / 손절 ${{Math.round(rs.totalLossKrw / 10000).toLocaleString()}}만 (${{rs.winRate}}%)`);
+
+            const qNet = document.getElementById("q-real-net");
+            if (qNet) {{ qNet.textContent = fmtMan(rs.netPnlKrw); qNet.className = "q-score " + (rs.netPnlKrw >= 0 ? "pos" : "neg"); }}
+            setTxt("q-real-wr", "승률 " + rs.winRate + "%");
+
+            const krEl = document.getElementById("r-kr-pnl");
+            if (krEl) {{ krEl.textContent = fmtMan(rs.krPnlKrw); krEl.className = rs.krPnlKrw >= 0 ? "pos" : "neg"; }}
+            const usEl = document.getElementById("r-us-pnl");
+            if (usEl) {{ usEl.textContent = fmtMan(rs.usPnlKrw); usEl.className = rs.usPnlKrw >= 0 ? "pos" : "neg"; }}
+            setTxt("r-win-rate", rs.winRate + "%");
+
+            if (Array.isArray(trades) && trades.length) {{
+                const rowsHtml = trades.slice(0, 15).map(tr => {{
+                    const pnl = Math.round(tr.pnlKrw || 0);
+                    const pCls = pnl >= 0 ? "pos" : "neg";
+                    const mkt = tr.market === "US" ? "🇺🇸해외" : "🇰🇷국내";
+                    let detail = tr.note || "확정 기록";
+                    if (tr.qty > 0) {{
+                        detail = tr.currency === "USD"
+                            ? `${{tr.qty.toLocaleString()}}주 · $${{Number(tr.buyAvg).toFixed(2)}} ➔ $${{Number(tr.sellPrice).toFixed(2)}}`
+                            : `${{tr.qty.toLocaleString()}}주 · ₩${{Math.round(tr.buyAvg).toLocaleString()}} ➔ ₩${{Math.round(tr.sellPrice).toLocaleString()}}`;
+                    }}
+                    const retStr = (typeof tr.retPct === "number") ? ` (${{tr.retPct >= 0 ? "+" : ""}}${{tr.retPct.toFixed(1)}}%)` : "";
+                    return `<div class="row"><span><span class="badge" style="margin-left:0;margin-right:4px;">${{mkt}}</span><b>${{tr.name}}</b> <span class="sub">${{(tr.date || "").slice(2)}}</span><br><span class="sub">${{detail}}</span></span><span class="${{pCls}}" style="text-align:right;">${{pnl >= 0 ? "+" : ""}}${{pnl.toLocaleString()}}원<br><span class="sub" style="color:inherit;">${{fmtMan(pnl)}}${{retStr}}</span></span></div>`;
+                }}).join("");
+                setHtml("realized-list", rowsHtml);
+            }}
+        }}
+
         async function fetchLiveDashboard() {{
             if (!WORKER_API_URL) return;
             const btn = document.getElementById("btn-live-refresh");
             const badge = document.getElementById("live-status-badge");
             if (btn) btn.textContent = "⏳ 수신 중...";
-            if (badge) badge.textContent = "⏳ V10.1 실시간 동기화 중...";
+            if (badge) badge.textContent = "⏳ V10.2 실시간 동기화 중...";
 
             try {{
                 const res = await fetch(WORKER_API_URL + "?mode=live&t=" + Date.now());
@@ -982,13 +1089,15 @@ def main():
                 const pnlEl = document.getElementById("kpi-total-pnl");
                 if (pnlEl) {{ pnlEl.textContent = fmtMan(d.kpi.totalPnlKrw) + " 원"; pnlEl.className = "kpi-val " + (d.kpi.totalPnlKrw >= 0 ? "pos" : "neg"); }}
                 setTxt("kpi-total-pnl-sub", "주식 수익률 " + (d.kpi.stockRetPct >= 0 ? "+" : "") + d.kpi.stockRetPct.toFixed(2) + "%");
-                setHtml("kpi-cash-vault", `<span style="color:#4ade80;">${{Math.round(d.kpi.remCashKrw / 10000).toLocaleString()}}만</span> / <span style="color:#38bdf8;">${{fmtMan(d.kpi.swingVaultKrw)}}</span>`);
                 setTxt("kpi-tax-val", Math.round(d.taxInfo.remainingFree / 10000).toLocaleString() + "만 원");
-                setTxt("kpi-tax-sub", `예상 양도세 ${{Math.round(d.taxInfo.estTax / 10000)}}만 (순익 ${{fmtMan(d.taxInfo.netGain)}})`);
+                setTxt("kpi-tax-sub", `예상 양도세 ${{Math.round(d.taxInfo.estTax / 10000)}}만 (해외순익 ${{fmtMan(d.taxInfo.netGain)}})`);
 
                 setTxt("q-cash-pct", d.kpi.cashRatioPct.toFixed(1) + "%");
                 setTxt("q-cash-man", Math.round(d.kpi.remCashKrw / 10000).toLocaleString() + "만 원");
-                setTxt("q-tax-free", Math.round(d.taxInfo.remainingFree / 10000).toLocaleString() + "만");
+
+                if (d.state && d.realizedStats) {{
+                    renderRealizedLive(d.state.realizedTrades, d.realizedStats);
+                }}
 
                 d.semiPeers.forEach((sp, idx) => {{
                     const pEl = document.getElementById("semi-pct-" + idx);
@@ -1037,7 +1146,7 @@ def main():
                     Math.round(d.kpi.ygEvalKrw / 10000)
                 ];
                 pfChart.update();
-                if (badge) badge.textContent = "🟢 V10.1 LIVE 동기화 완료";
+                if (badge) badge.textContent = "🟢 V10.2 LIVE 동기화 완료";
             }} catch (e) {{
                 if (badge) badge.textContent = "⚪ 스냅샷 표시 중";
             }} finally {{
@@ -1067,7 +1176,7 @@ def main():
 
     img_path = "dashboard_card.png"
     try:
-        generate_dashboard_png(img_path, now_str, krw_p, kpi, tax_info, semi_peers, stocks_info, img_events)
+        generate_dashboard_png(img_path, now_str, krw_p, kpi, tax_info, r_stats, semi_peers, stocks_info, img_events)
     except Exception as e:
         print("PNG generation error:", e)
 
@@ -1090,17 +1199,17 @@ def main():
         semi_tg_str = " | ".join([f"<b>{sp['name']}</b> {sp['pct']:+.1f}%" for sp in semi_peers])
         header_prefix = "🚨 <b>[긴급 수급·타점 포착!]</b>\n" if (any_buy_alert and not is_scheduled_slot and not is_manual_run) else ""
         caption_msg = (
-            f"{header_prefix}🛡️ <b>[V10.1 6종목 마스터 관제 브리핑]</b>\n"
+            f"{header_prefix}🛡️ <b>[V10.2 6종목 &amp; 확정손익 관제 브리핑]</b>\n"
             f"⏰ {now_str} | 환율 ₩{krw_p:,.1f}\n"
             f"💰 총자산: <b>{total_eval//10000:,}만</b> (현금 {rem_cash//10000:,}만 · {cash_ratio:.1f}%)\n"
-            f"🧾 2026 예상양도세: <b>{est_tax//10000:,}만</b> (잔여 비과세 {rem_free//10000:,}만)\n"
+            f"📜 확정손익: <b>{r_stats['net_pnl']//10000:+,}만</b> (승률 {r_stats['win_rate']}%) | 비과세 <b>{rem_free//10000:,}만</b>\n"
             f"⚡ 반도체: {semi_tg_str}\n"
             f"💡 오킨스(₩{okins['curr']:,.0f}, {okins['ret_pct']:+.1f}%) · RAM(${ram['curr']:.2f}) · VRT(${vrt['curr']:.2f})"
         )
 
         inline_kb = {
             "inline_keyboard": [
-                [{"text": "📊 V10.1 3-Tab 실시간 웹 관제탑 열기", "url": DASHBOARD_URL}]
+                [{"text": "📊 V10.2 3-Tab 웹 관제탑 (확정손익 포함)", "url": DASHBOARD_URL}]
             ]
         }
 
