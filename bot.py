@@ -19,7 +19,7 @@ QUIET_NIGHT_MODE = True
 CACHE_BUST = datetime.datetime.now().strftime("%m%d%H%M")
 DASHBOARD_URL = f"https://{GITHUB_REPO.split('/')[0]}.github.io/{GITHUB_REPO.split('/')[1]}/?v={CACHE_BUST}" if '/' in GITHUB_REPO else f"https://nojae36.github.io/stock-briefing/?v={CACHE_BUST}"
 
-# [V10.0 기본 포트폴리오] 2026.11.27 종가 및 7종목(8계좌) + 현금 300만 원 확정 기준
+# [V10.1 기본 포트폴리오] 앱클론 전량 매도 반영 · 6종목(7계좌) + 가용현금 1,000만 원
 PORTFOLIO = {
     "RAM": {"name": "RAM (DRAM 2X)", "symbol": "RAM", "avg_usd": 9.6499, "qty": 6518, "fallback_usd": 4.29},
     "VRT": {"name": "버티브홀딩스", "symbol": "VRT", "avg_usd": 244.63, "qty": 13, "fallback_usd": 178.71},
@@ -28,18 +28,7 @@ PORTFOLIO = {
     "YG1": {"name": "와이지-원", "tickers": ["019210.KQ", "019210.KS"], "code6": "019210", "avg_krw": 12909, "qty": 656, "fallback_krw": 9730},
     "ORUM1": {"name": "오름테라퓨틱(계좌1)", "tickers": ["475830.KQ", "475830.KS"], "code6": "475830", "avg_krw": 96653, "qty": 256, "fallback_krw": 15730},
     "ORUM2": {"name": "오름테라퓨틱(계좌2)", "tickers": ["475830.KQ", "475830.KS"], "code6": "475830", "avg_krw": 107117, "qty": 1097, "fallback_krw": 15730},
-    "ABCLON": {"name": "앱클론", "tickers": ["174900.KQ", "174900.KS"], "code6": "174900", "avg_krw": 52744, "qty": 256, "fallback_krw": 24850},
-    "CASH": {"name": "가용 현금", "eval_krw": 3000000}
-}
-
-CUSTOM_PARAMS = {
-    "RAM": {"rsi_cut": 35.0, "disp_cut": -9.0},
-    "VRT": {"rsi_cut": 35.0, "disp_cut": -9.0},
-    "KODEX_LEV": {"rsi_cut": 34.0, "disp_cut": -9.0},
-    "OKINS": {"rsi_cut": 36.0, "disp_cut": -8.0},
-    "YG1": {"rsi_cut": 38.0, "disp_cut": -7.0},
-    "ORUM": {"rsi_cut": 32.0, "disp_cut": -11.0},
-    "ABCLON": {"rsi_cut": 32.0, "disp_cut": -11.0}
+    "CASH": {"name": "가용 현금", "eval_krw": 10001600}
 }
 
 SEMI_PEERS = [
@@ -50,13 +39,9 @@ SEMI_PEERS = [
 ]
 
 KEY_EVENTS = [
-    {"date": "2026-12-07", "cat": "바이오", "title": "미국 혈액암학회(ASH) Late-Breaking 초록 공개"},
-    {"date": "2026-12-10", "cat": "매크로", "title": "미국 12월 FOMC 금리결정 및 점도표 발표"},
-    {"date": "2026-12-12", "cat": "바이오", "title": "미국 혈액암학회(ASH 2026) 개막 (오름·앱클론)"},
-    {"date": "2026-12-17", "cat": "DRAM", "title": "마이크론(MU) FY27 1Q 실적발표 (RAM 모멘텀)"},
     {"date": "2026-12-28", "cat": "절세", "title": "2026 해외주식 비과세(잔여 227만) 마감 권장일"},
     {"date": "2027-01-08", "cat": "DRAM", "title": "삼성전자 2026 4Q 잠정실적 발표"},
-    {"date": "2027-01-11", "cat": "바이오", "title": "2027 JP모건 헬스케어 컨퍼런스"},
+    {"date": "2027-01-11", "cat": "바이오", "title": "2027 JP모건 헬스케어 컨퍼런스 (오름테라퓨틱)"},
     {"date": "2027-01-22", "cat": "DRAM", "title": "SK하이닉스 2026 4Q 실적발표"}
 ]
 
@@ -74,12 +59,12 @@ def detect_cloudflare_worker_url():
 
 def sync_state_from_worker(worker_url):
     default_state = {
-        "version": "10.0",
-        "cashKrw": 3000000,
+        "version": "10.1",
+        "cashKrw": 10001600,
         "swingVaultKrw": 0,
         "tax": {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0},
         "sniperTargets": {"okinsTargetKrw": 15000, "okinsTrailPct": -5.0, "ygSellKrw": 10150, "kqTrimKrw": 5100, "ramReboundUsd": 5.50},
-        "history": ["11/28: V10.0 7종목(8계좌)·현금 300만·양도세 0원 리셋 반영"]
+        "history": ["12/21: 앱클론 256주(₩27,350) 전량 매도 (+700만) · V10.1 6종목 체제 전환"]
     }
     if not worker_url:
         return default_state
@@ -87,7 +72,7 @@ def sync_state_from_worker(worker_url):
         resp = requests.get(f"{worker_url}?mode=state&t={CACHE_BUST}", timeout=8)
         if resp.status_code == 200:
             st = resp.json()
-            if st.get("version") == "10.0" and "core" in st:
+            if st.get("version") == "10.1" and "core" in st:
                 for k, v in st["core"].items():
                     if k in PORTFOLIO:
                         PORTFOLIO[k]["qty"] = int(v.get("qty", PORTFOLIO[k]["qty"]))
@@ -181,18 +166,18 @@ def calc_leverage_decay(lev_ret_10d, base_ret_10d, base_name):
     return {"decayGap": decay_gap, "status": status, "summary": f"10일: ETF {lev_ret_10d:+.1f}% vs {base_name}×2 ({expected_2x:+.1f}%) ➔ 괴리 {decay_gap:+.2f}%p [{status}]"}
 
 def classify_bio_catalyst(title):
-    pos_words = ["기술이전", "기술수출", "라이선스", "단일판매", "공급계약", "마일스톤", "임상승인", "승인", "완전관해", "초록", "ASH", "특허", "학회", "병용", "FDA", "식약처", "데이터", "유효성", "희귀의약품", "패스트트랙", "계약체결"]
+    pos_words = ["기술이전", "기술수출", "라이선스", "단일판매", "공급계약", "마일스톤", "임상승인", "승인", "완전관해", "초록", "ASH", "JP모건", "특허", "학회", "병용", "FDA", "식약처", "데이터", "유효성", "희귀의약품", "패스트트랙", "계약체결"]
     neg_words = ["유상증자", "전환사채", "신주인수권", "임상중단", "임상보류", "보류", "기재정정", "계약해지", "해지", "반려", "부작용", "독성", "사망", "불성실공시"]
     for w in neg_words:
         if w in title:
             return {"badge_cls": "bio-neg", "badge_txt": "🔴 악재/희석주의", "action": "추매 금지 · 공시 세부조건 확인 필수"}
     for w in pos_words:
         if w in title:
-            return {"badge_cls": "bio-pos", "badge_txt": "🟢 호재/모멘텀", "action": "거래량 동반 시 스윙금고 이식 검토"}
+            return {"badge_cls": "bio-pos", "badge_txt": "🟢 호재/모멘텀", "action": "거래량 동반 시 분할 대응 검토"}
     return {"badge_cls": "bio-neu", "badge_txt": "🟡 일반공시/동향", "action": "단순 참고 · 기존 보유 비중 유지"}
 
 def fetch_clinical_trials_gov():
-    url = "https://clinicaltrials.gov/api/v2/studies?query.term=ORM-5029+OR+ORM-6151+OR+BMS-986497+OR+AbClon+OR+HLX22+OR+AT101&pageSize=5&sort=LastUpdatePostDate:desc"
+    url = "https://clinicaltrials.gov/api/v2/studies?query.term=ORM-5029+OR+ORM-6151+OR+BMS-986497+OR+%22Orum+Therapeutics%22&pageSize=5&sort=LastUpdatePostDate:desc"
     results = []
     try:
         resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
@@ -206,15 +191,11 @@ def fetch_clinical_trials_gov():
                 status = st_mod.get("overallStatus", "UNKNOWN")
                 last_update = st_mod.get("lastUpdatePostDateStruct", {}).get("date", "확인중")
                 full_txt = f"{raw_title} {sp_mod.get('leadSponsor', {}).get('name', '')}".upper()
-                drug_tag = "바이오 임상"
+                drug_tag = "오름테라퓨틱 임상"
                 if "ORM-6151" in full_txt or "986497" in full_txt:
                     drug_tag = "오름/BMS ORM-6151"
-                elif "ORM-5029" in full_txt or "ORUM" in full_txt:
+                elif "ORM-5029" in full_txt:
                     drug_tag = "오름 ORM-5029"
-                elif "HLX22" in full_txt or "AC101" in full_txt:
-                    drug_tag = "앱클론/헨리우스 HLX22"
-                elif "AT101" in full_txt or "ABCLON" in full_txt:
-                    drug_tag = "앱클론 AT101"
                 st_cls, st_icon = ("bio-pos", "🟢") if status in ("RECRUITING", "COMPLETED") else (("bio-neg", "🔴") if status in ("SUSPENDED", "TERMINATED", "WITHDRAWN") else ("bio-neu", "🟡"))
                 results.append({"nct_id": nct_id, "drug_tag": drug_tag, "title": title, "status": status, "st_cls": st_cls, "st_icon": st_icon, "last_update": last_update, "link": f"https://clinicaltrials.gov/study/{nct_id}"})
     except Exception:
@@ -229,30 +210,28 @@ def fetch_bio_disclosures():
             if r.status_code == 200:
                 for row in r.json().get("list", []):
                     corp = row.get("corp_name", "")
-                    if "오름테라퓨틱" in corp or "앱클론" in corp:
+                    if "오름테라퓨틱" in corp:
                         rep_nm = row.get("report_nm", "")
                         items.append({"corp": corp, "title": f"[DART공시] {rep_nm}", "time": row.get("rcept_dt", ""), "link": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={row.get('rcept_no', '')}", **classify_bio_catalyst(rep_nm)})
         except Exception:
             pass
 
     now_kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-    for corp_name, q in [("오름테라퓨틱", "오름테라퓨틱 (공시 OR 임상 OR 기술이전 OR 초록 OR ASH OR ORM OR 유상증자 OR 전환사채)"), ("앱클론", "앱클론 (공시 OR 임상 OR 기술이전 OR 단일판매 OR AT101 OR AC101 OR HLX22 OR 특허)")]:
-        try:
-            resp = requests.get(f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=ko&gl=KR&ceid=KR:ko", headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
-            cnt = 0
-            for entry in feedparser.parse(resp.content).entries:
-                if not hasattr(entry, 'published'):
-                    continue
-                pub_kst = parsedate_to_datetime(entry.published).astimezone(datetime.timezone(datetime.timedelta(hours=9)))
-                if (now_kst - pub_kst).total_seconds() / 3600 > 168:
-                    continue
-                clean_t = (entry.title.rsplit(' - ', 1)[0] if ' - ' in entry.title else entry.title).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-                items.append({"corp": corp_name, "title": clean_t, "time": pub_kst.strftime("%m/%d %H:%M"), "link": entry.link, **classify_bio_catalyst(clean_t)})
-                cnt += 1
-                if cnt >= 2:
-                    break
-        except Exception:
-            pass
+    q = "오름테라퓨틱 (공시 OR 임상 OR 기술이전 OR 초록 OR ASH OR JP모건 OR ORM OR 유상증자 OR 전환사채)"
+    try:
+        resp = requests.get(f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=ko&gl=KR&ceid=KR:ko", headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+        for entry in feedparser.parse(resp.content).entries:
+            if not hasattr(entry, 'published'):
+                continue
+            pub_kst = parsedate_to_datetime(entry.published).astimezone(datetime.timezone(datetime.timedelta(hours=9)))
+            if (now_kst - pub_kst).total_seconds() / 3600 > 168:
+                continue
+            clean_t = (entry.title.rsplit(' - ', 1)[0] if ' - ' in entry.title else entry.title).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+            items.append({"corp": "오름테라퓨틱", "title": clean_t, "time": pub_kst.strftime("%m/%d %H:%M"), "link": entry.link, **classify_bio_catalyst(clean_t)})
+            if len(items) >= 4:
+                break
+    except Exception:
+        pass
     return items[:4]
 
 def ensure_korean_fonts():
@@ -430,17 +409,17 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
             blocks = make_score_blocks(score, rsi)
             alert = False
             if c1 and score == 4:
-                sig, short_st, cash, alert = f"🔥 4중검증 진바닥 ({score}/4)", "진바닥(4/4)", "현금 300만 핵심 분할 검토", True
+                sig, short_st, cash, alert = f"🔥 4중검증 진바닥 ({score}/4)", "진바닥(4/4)", "확보 현금 1,000만 중 분할 진입 검토", True
             elif streak3d and score >= 2:
                 sig, short_st, cash, alert = f"🔥 3일연속 매집 ({score}/4)", f"3일매집({score}/4)", "메이저 연속매집 · 홀딩/추적", True
             elif c1 and score == 3 and (c3 or c4):
-                sig, short_st, cash = f"✅ 1차 반등타점 ({score}/4)", "타점(3/4)", "반등 확인 · 현금비중 감안 신중"
+                sig, short_st, cash = f"✅ 1차 반등타점 ({score}/4)", "타점(3/4)", "소액 분할 스윙 검토 가능"
             elif c1 and score <= 2:
                 sig, short_st, cash = f"⚠️ 하락칼날 주의 ({score}/4)", f"칼날({score}/4)", "수급 유입 전 추매 금지"
             elif rsi > 72:
-                sig, short_st, cash = f"🚨 단기 과열 ({score}/4)", f"과열({score}/4)", "일부 익절 · 현금비중 확보 권장"
+                sig, short_st, cash = f"🚨 단기 과열 ({score}/4)", f"과열({score}/4)", "일부 익절 · 현금 추가 확보 권장"
             else:
-                sig, short_st, cash = f"⏸ 중립·관망 ({score}/4)", f"관망({score}/4)", "현금 300만 보존 · 반등 대기"
+                sig, short_st, cash = f"⏸ 중립·관망 ({score}/4)", f"관망({score}/4)", "현금 1,000만 대기 · 타점 확인"
 
             return {
                 "curr": curr, "pct": pct, "session": session_tag, "rsi": rsi, "disp": disp20, "pct_b": pct_b, "vol_ratio": vol_ratio,
@@ -483,24 +462,21 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, semi_peers, 
     f_card_r = load_font(reg_font_path, 13)
     f_pill = load_font(bold_font_path, 12)
 
-    # [핵심 수정] 종목 수에 따른 동적 캔버스 높이 자동 산출 (7종목 하단 잘림 완벽 방지)
     W = 900
-    row_h = 104
-    row_gap = 8
-    header_end_y = 415
+    row_h, row_gap, header_end_y = 104, 8, 415
     H = header_end_y + len(stocks_info) * (row_h + row_gap) + 74
 
     img = Image.new("RGB", (W, H), "#070b14")
     draw = ImageDraw.Draw(img)
 
-    draw.text((28, 20), "마스터 비주얼 관제탑 V10.0 (7종목·현금300만)", font=f_title, fill="#38bdf8")
+    draw.text((28, 20), "마스터 비주얼 관제탑 V10.1 (6종목·현금1,000만)", font=f_title, fill="#38bdf8")
     draw.text((W - 28, 26), f"동기화: {now_str} | 환율 ₩{krw_p:,.1f}", font=f_sub, fill="#94a3b8", anchor="ra")
 
     pnl_col = "#4ade80" if kpi["total_pnl"] >= 0 else "#f87171"
     kpis = [
         ("총 평가자산 (주식 + 현금)", f"{kpi['total_eval']//10000:,}만 원", f"주식 {kpi['stock_eval']//10000:,}만 + 현금 {kpi['rem_cash']//10000:,}만 ({kpi['cash_ratio']:.1f}%)", "#38bdf8"),
         ("원화 환산 총 평가손익", f"{kpi['total_pnl']//10000:+,}만 원", f"보유주식 수익률 {kpi['stock_ret']:+.2f}%", pnl_col),
-        ("가용 현금 / 스윙 복리금고", f"{kpi['rem_cash']//10000:,}만 / {kpi['vault']//10000:+,}만", "현금 비중 10%+ 확충 감시 중", "#4ade80"),
+        ("가용 현금 / 스윙 복리금고", f"{kpi['rem_cash']//10000:,}만 / {kpi['vault']//10000:+,}만", "앱클론 청산 반영 · 현금비중 10% 확보", "#4ade80"),
         ("2026 예상 해외주식 양도세", f"{tax_info['est_tax']//10000:,}만 원", f"잔여 비과세 한도 {tax_info['rem_free']//10000:,}만 원", "#fbbf24")
     ]
     for idx, (lbl, val, sub, col) in enumerate(kpis):
@@ -522,7 +498,7 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, semi_peers, 
         draw.text((sx0 + 12, sy0_box + 31), sp["price_str"], font=f_card_b, fill="#f8fafc")
 
     sy0 = 382
-    draw.text((28, sy0), "보유 7종목 스마트머니 수급 & 4중 검증 스위치", font=f_sec, fill="#38bdf8")
+    draw.text((28, sy0), "보유 6종목 스마트머니 수급 & 4중 검증 스위치", font=f_sec, fill="#38bdf8")
 
     row_y = header_end_y
     for st in stocks_info:
@@ -637,7 +613,6 @@ def main():
     ok_trend = fetch_kr_investor_trend("080580")
     yg_trend = fetch_kr_investor_trend("019210")
     or_trend = fetch_kr_investor_trend("475830")
-    ab_trend = fetch_kr_investor_trend("174900")
 
     krw_m = get_quad_verified_metrics("KRW=X")
     krw_p = krw_m["curr"] if krw_m["curr"] > 0 else 1337.9
@@ -648,7 +623,6 @@ def main():
     okins = get_quad_verified_metrics(["080580.KQ", "080580.KS"], 36.0, -8.0, {"inv_trend": ok_trend})
     yg = get_quad_verified_metrics(["019210.KQ", "019210.KS"], 38.0, -7.0, {"inv_trend": yg_trend})
     or1 = get_quad_verified_metrics(["475830.KQ", "475830.KS"], 32.0, -11.0, {"inv_trend": or_trend})
-    ab = get_quad_verified_metrics(["174900.KQ", "174900.KS"], 32.0, -11.0, {"inv_trend": ab_trend})
 
     def enrich_us(m, key):
         cfg = PORTFOLIO[key]
@@ -680,9 +654,8 @@ def main():
     yg = enrich_kr(yg, "YG1")
     or1_h = enrich_kr(or1, "ORUM1")
     or2_h = enrich_kr(or1, "ORUM2")
-    ab = enrich_kr(ab, "ABCLON")
 
-    rem_cash = int(synced_state.get("cashKrw", 3000000))
+    rem_cash = int(synced_state.get("cashKrw", 10001600))
     vault = int(synced_state.get("swingVaultKrw", 0))
     tx = synced_state.get("tax", {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0})
     net_gain = int(tx.get("kakaoGainKrw", 660510)) + int(tx.get("miraeGainKrw", -430535)) + int(tx.get("additionalGainKrw", 0))
@@ -691,8 +664,8 @@ def main():
     rem_free = max(0, 2500000 - max(0, net_gain))
     tax_info = {"net_gain": net_gain, "est_tax": est_tax, "rem_free": rem_free}
 
-    stock_cost = ram["cost_krw"] + vrt["cost_krw"] + kq["cost_krw"] + okins["cost_krw"] + yg["cost_krw"] + or1_h["cost_krw"] + or2_h["cost_krw"] + ab["cost_krw"]
-    stock_eval = ram["eval_krw"] + vrt["eval_krw"] + kq["eval_krw"] + okins["eval_krw"] + yg["eval_krw"] + or1_h["eval_krw"] + or2_h["eval_krw"] + ab["eval_krw"]
+    stock_cost = ram["cost_krw"] + vrt["cost_krw"] + kq["cost_krw"] + okins["cost_krw"] + yg["cost_krw"] + or1_h["cost_krw"] + or2_h["cost_krw"]
+    stock_eval = ram["eval_krw"] + vrt["eval_krw"] + kq["eval_krw"] + okins["eval_krw"] + yg["eval_krw"] + or1_h["eval_krw"] + or2_h["eval_krw"]
     total_pnl = stock_eval - stock_cost
     stock_ret = (total_pnl / stock_cost) * 100.0 if stock_cost > 0 else 0.0
     total_eval = stock_eval + rem_cash
@@ -700,9 +673,8 @@ def main():
     kpi = {"total_eval": total_eval, "stock_eval": stock_eval, "total_pnl": total_pnl, "stock_ret": stock_ret, "rem_cash": rem_cash, "cash_ratio": cash_ratio, "vault": vault}
 
     semi_eval = ram["eval_krw"] + okins["eval_krw"] + vrt["eval_krw"]
-    bio_eval = or1_h["eval_krw"] + or2_h["eval_krw"] + ab["eval_krw"]
+    bio_eval = or1_h["eval_krw"] + or2_h["eval_krw"]
 
-    # 오킨스전자 수익보존 게이지 계산
     ok_peak = max(float(PORTFOLIO["OKINS"].get("peak_krw", okins["avg"])), okins["curr"], okins["avg"])
     ok_stop = int(round(ok_peak * 0.95))
     ok_target = int(synced_state.get("sniperTargets", {}).get("okinsTargetKrw", 15000))
@@ -715,12 +687,12 @@ def main():
 
     news = (get_latest_strict_news("엔비디아 OR 마이크론 OR 오킨스전자 OR 버티브", "[반도체·AI]", 2) +
             get_latest_strict_news("코스닥 수급 OR 미국 금리 환율", "[매크로]", 1) +
-            get_latest_strict_news("오름테라퓨틱 OR 앱클론", "[바이오]", 2))
+            get_latest_strict_news("오름테라퓨틱", "[바이오]", 2))
     news_html = "".join([f'<div class="n-item"><div class="n-hd"><span class="tag">{x["tag"]}</span><span class="meta">{x["time"]} | {x["source"]}</span></div><a href="{x["link"]}" target="_blank">{x["title"]}</a></div>' for x in news]) or '<div class="n-item">최근 48시간 내 속보 없음</div>'
 
     semi_bar_html = "".join([f'<div class="semi-tile"><div class="semi-top"><span>{sp["name"]}</span><span class="{"pos" if sp["pct"]>=0 else "neg"}" id="semi-pct-{idx}">{sp["pct"]:+.2f}%</span></div><div class="semi-val" id="semi-val-{idx}">{sp["price_str"]}</div></div>' for idx, sp in enumerate(semi_peers)])
 
-    # 4×2 퀵 신호등 그리드 (7종목 + 현금비중 1칸)
+    # 4×2 퀵 그리드 (6종목 + 현금비중 + 잔여 비과세 한도 = 8칸 균형 배치)
     quick_grid_html = (
         render_quick_tile("ram", "RAM", ram) +
         render_quick_tile("vrt", "버티브", vrt) +
@@ -728,8 +700,8 @@ def main():
         render_quick_tile("okins", "오킨스", okins) +
         render_quick_tile("yg", "와이지원", yg) +
         render_quick_tile("or1", "오름테라", or1_h) +
-        render_quick_tile("ab", "앱클론", ab) +
-        f'<div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">{cash_ratio:.1f}%</div><div class="q-st" id="q-cash-man">{rem_cash//10000:,}만 원</div></div>'
+        f'<div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">{cash_ratio:.1f}%</div><div class="q-st" id="q-cash-man">{rem_cash//10000:,}만 원</div></div>' +
+        f'<div class="q-tile q-wait"><div class="q-name">비과세한도</div><div class="q-score" style="color:#fbbf24;font-weight:800;" id="q-tax-free">{rem_free//10000:,}만</div><div class="q-st">예상세 0원</div></div>'
     )
 
     cls_fn = lambda r: "pos" if r >= 0 else "neg"
@@ -739,8 +711,7 @@ def main():
         render_sig_card("vrt", f"🇺🇸 버티브홀딩스 VRT ({vrt['qty']}주)", f'<span class="badge">{vrt["session"]}</span> <span class="sub">${vrt["curr"]:.2f} ({vrt["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(vrt["ret_pct"])}">{vrt["ret_pct"]:+.1f}%</span>', vrt, "#60a5fa") +
         render_sig_card("kq", f"🇰🇷 코스닥150레버 ({kq['qty']:,}주)", f'<span class="sub">₩{kq["curr"]:,.0f} ({kq["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(kq["ret_pct"])}">{kq["ret_pct"]:+.1f}%</span>', kq, "#f87171") +
         render_sig_card("yg", f"🔧 와이지-원 ({yg['qty']:,}주)", f'<span class="sub">₩{yg["curr"]:,.0f} ({yg["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(yg["ret_pct"])}">{yg["ret_pct"]:+.1f}%</span>', yg, "#fbbf24") +
-        render_sig_card("or1", f"🧬 오름테라퓨틱 ({or1_h['qty'] + or2_h['qty']:,}주)", f'<span class="sub">₩{or1_h["curr"]:,.0f} ({or1_h["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(or2_h["ret_pct"])}">{or2_h["ret_pct"]:+.1f}%</span>', or1_h, "#c084fc") +
-        render_sig_card("ab", f"🧬 앱클론 ({ab['qty']:,}주)", f'<span class="sub">₩{ab["curr"]:,.0f} ({ab["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(ab["ret_pct"])}">{ab["ret_pct"]:+.1f}%</span>', ab, "#4ade80")
+        render_sig_card("or1", f"🧬 오름테라퓨틱 ({or1_h['qty'] + or2_h['qty']:,}주)", f'<span class="sub">₩{or1_h["curr"]:,.0f} ({or1_h["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(or2_h["ret_pct"])}">{or2_h["ret_pct"]:+.1f}%</span>', or1_h, "#c084fc")
     )
 
     state_json_str = json.dumps(synced_state, ensure_ascii=False)
@@ -751,9 +722,9 @@ def main():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>마스터 관제탑 V10.0 (7종목 3-Tab)</title>
+    <title>마스터 관제탑 V10.1 (6종목 3-Tab)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script id="v10-state-backup" type="application/json">{state_json_str}</script>
+    <script id="v101-state-backup" type="application/json">{state_json_str}</script>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 12px; max-width: 600px; margin: auto; }}
         .top-hd {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }}
@@ -829,7 +800,7 @@ def main():
 </head>
 <body>
     <div class="top-hd">
-        <div class="top-title">🛡️ 마스터 관제탑 V10.0 (7종목 3-Tab)</div>
+        <div class="top-title">🛡️ 마스터 관제탑 V10.1 (6종목 3-Tab)</div>
         <a href="dashboard_card.png" target="_blank" style="font-size:0.71rem;color:#2dd4bf;border:1px solid #2dd4bf;padding:3px 8px;border-radius:5px;">🖼️ 요약이미지</a>
     </div>
 
@@ -852,7 +823,7 @@ def main():
         <div class="kpi-box">
             <div class="kpi-lbl">가용 현금 / 스윙 복리금고</div>
             <div class="kpi-val" id="kpi-cash-vault"><span style="color:#4ade80;">{rem_cash//10000:,}만</span> / <span style="color:#38bdf8;">{vault//10000:+,}만</span></div>
-            <div class="kpi-sub">텔레그램 /매수·/매도 7종목 연동</div>
+            <div class="kpi-sub">앱클론 청산 반영 · 6종목 연동</div>
         </div>
         <div class="kpi-box">
             <div class="kpi-lbl">2026 잔여 비과세 한도</div>
@@ -863,18 +834,17 @@ def main():
 
     <div class="semi-hd">
         <span>⚡ 글로벌 반도체 · HBM 4대 풍향계</span>
-        <span id="live-status-badge" style="color:#4ade80;">● V10.0 LIVE</span>
+        <span id="live-status-badge" style="color:#4ade80;">● V10.1 LIVE</span>
     </div>
     <div class="semi-grid">{semi_bar_html}</div>
     <div class="q-grid">{quick_grid_html}</div>
 
     <div class="tab-bar">
         <button class="tab-btn active" onclick="switchTab('tab-signals', this)">🎯 타점 · 수급</button>
-        <button class="tab-btn" onclick="switchTab('tab-bio', this)">🧬 바이오 · 일정</button>
+        <button class="tab-btn" onclick="switchTab('tab-bio', this)">🧬 오름 · 일정</button>
         <button class="tab-btn" onclick="switchTab('tab-holdings', this)">💼 보유 · 뉴스</button>
     </div>
 
-    <!-- 탭 1: 타점 · 수급 -->
     <div id="tab-signals" class="tab-panel active">
         <div class="card">
             <h2>🛡️ 수익보존 &amp; 현금확보 포커스 (오킨스전자)</h2>
@@ -894,40 +864,37 @@ def main():
                         <div class="range-dot" id="ok-dot" style="left:{ok_pos}%;"></div>
                     </div>
                 </div>
-                <div class="sub">💡 와이지-원 ₩10,150+ 반등 매도 · 코스닥레버 ₩5,100+ 일부 현금화 5분 스나이퍼 연동 중</div>
+                <div class="sub">💡 확보 현금 1,000만 원(9.8%) · 와이지-원 ₩10,150+ 추가 현금화 5분 스나이퍼 연동 중</div>
             </div>
         </div>
         <div class="card">
-            <h2>🎯 7종목 스마트머니 수급 &amp; 4중 검증 스위치</h2>
+            <h2>🎯 6종목 스마트머니 수급 &amp; 4중 검증 스위치</h2>
             {sig_cards_html}
         </div>
     </div>
 
-    <!-- 탭 2: 바이오 · 일정 -->
     <div id="tab-bio" class="tab-panel">
         <div class="card">
             <h2>📅 2026–2027 핵심 일정 D-Day 트래커</h2>
             {dday_html}
         </div>
         <div class="card">
-            <h2>🧬 바이오 0초 레이더 (미국 임상 DB &amp; 공시 AI 판독)</h2>
+            <h2>🧬 오름테라퓨틱 0초 레이더 (미국 임상 DB &amp; 공시 AI 판독)</h2>
             <div class="bio-sub-hd"><span>🔬 ClinicalTrials.gov 실시간 파이프라인</span><span class="sub" id="bio-ct-sync">LIVE 연동</span></div>
             <div id="bio-trials-list">{trials_html}</div>
-            <div class="bio-sub-hd"><span>📡 DART 공시 · 학회(ASH) 호악재 판독</span><span class="sub">최근 7일</span></div>
+            <div class="bio-sub-hd"><span>📡 DART 공시 · 학회 호악재 판독</span><span class="sub">최근 7일</span></div>
             <div>{disc_html}</div>
         </div>
     </div>
 
-    <!-- 탭 3: 보유 · 뉴스 -->
     <div id="tab-holdings" class="tab-panel">
         <div class="card">
-            <h2>💼 보유 8계좌 상세 평가 &amp; 자산 비중</h2>
+            <h2>💼 보유 7계좌 상세 평가 &amp; 자산 비중</h2>
             <div style="width:210px;margin:0 auto 12px auto;"><canvas id="pfChart"></canvas></div>
             <div class="row"><span><b>RAM (DRAM 2X)</b> (<span id="h-ram-q">{ram['qty']:,}</span>주 · $<span id="h-ram-a">{ram['avg']:.4f}</span>)<br><span class="sub" id="h-ram-s">현재 ${ram['curr']:.2f} ({ram['session']})</span></span><span class="{cls_fn(ram['ret_pct'])}" id="h-ram-v" style="text-align:right;">{ram['ret_pct']:+.2f}%<br>{ram['eval_krw']//10000:,}만 ({ram['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>코스닥150레버리지</b> (<span id="h-kq-q">{kq['qty']:,}</span>주 · ₩{kq['avg']:,.0f})<br><span class="sub" id="h-kq-s">현재 ₩{kq['curr']:,.0f} ({kq['pct']:+.2f}%)</span></span><span class="{cls_fn(kq['ret_pct'])}" id="h-kq-v" style="text-align:right;">{kq['ret_pct']:+.2f}%<br>{kq['eval_krw']//10000:,}만 ({kq['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>오름테라퓨틱(계좌2)</b> ({or2_h['qty']:,}주 · ₩{or2_h['avg']:,.0f})<br><span class="sub" id="h-or2-s">현재 ₩{or2_h['curr']:,.0f} ({or2_h['pct']:+.2f}%)</span></span><span class="{cls_fn(or2_h['ret_pct'])}" id="h-or2-v" style="text-align:right;">{or2_h['ret_pct']:+.2f}%<br>{or2_h['eval_krw']//10000:,}만 ({or2_h['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>와이지-원</b> (<span id="h-yg-q">{yg['qty']:,}</span>주 · ₩{yg['avg']:,.0f})<br><span class="sub" id="h-yg-s">현재 ₩{yg['curr']:,.0f} ({yg['pct']:+.2f}%)</span></span><span class="{cls_fn(yg['ret_pct'])}" id="h-yg-v" style="text-align:right;">{yg['ret_pct']:+.2f}%<br>{yg['eval_krw']//10000:,}만 ({yg['pnl_krw']//10000:+,}만)</span></div>
-            <div class="row"><span><b>앱클론</b> ({ab['qty']:,}주 · ₩{ab['avg']:,.0f})<br><span class="sub" id="h-ab-s">현재 ₩{ab['curr']:,.0f} ({ab['pct']:+.2f}%)</span></span><span class="{cls_fn(ab['ret_pct'])}" id="h-ab-v" style="text-align:right;">{ab['ret_pct']:+.2f}%<br>{ab['eval_krw']//10000:,}만 ({ab['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>오킨스전자</b> (<span id="h-okins-q">{okins['qty']:,}</span>주 · ₩{okins['avg']:,.0f})<br><span class="sub" id="h-okins-s">현재 ₩{okins['curr']:,.0f} ({okins['pct']:+.2f}%)</span></span><span class="{cls_fn(okins['ret_pct'])}" id="h-okins-v" style="text-align:right;">{okins['ret_pct']:+.2f}%<br>{okins['eval_krw']//10000:,}만 ({okins['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>오름테라퓨틱(계좌1)</b> ({or1_h['qty']:,}주 · ₩{or1_h['avg']:,.0f})<br><span class="sub" id="h-or1-s">현재 ₩{or1_h['curr']:,.0f} ({or1_h['pct']:+.2f}%)</span></span><span class="{cls_fn(or1_h['ret_pct'])}" id="h-or1-v" style="text-align:right;">{or1_h['ret_pct']:+.2f}%<br>{or1_h['eval_krw']//10000:,}만 ({or1_h['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">{vrt['qty']:,}</span>주 · ${vrt['avg']:.2f})<br><span class="sub" id="h-vrt-s">현재 ${vrt['curr']:.2f} ({vrt['session']})</span></span><span class="{cls_fn(vrt['ret_pct'])}" id="h-vrt-v" style="text-align:right;">{vrt['ret_pct']:+.2f}%<br>{vrt['eval_krw']//10000:,}만 ({vrt['pnl_krw']//10000:+,}만)</span></div>
@@ -949,10 +916,10 @@ def main():
         const pfChart = new Chart(document.getElementById('pfChart'), {{
             type: 'doughnut',
             data: {{
-                labels: ['반도체·AI(RAM·오킨스·VRT)', '바이오(오름·앱클론)', '코스닥150레버리지', '와이지-원', '가용현금'],
+                labels: ['반도체·AI(RAM·오킨스·VRT)', '바이오(오름테라퓨틱)', '코스닥150레버리지', '가용현금', '와이지-원'],
                 datasets: [{{
-                    data: [{semi_eval//10000}, {bio_eval//10000}, {kq['eval_krw']//10000}, {yg['eval_krw']//10000}, {rem_cash//10000}],
-                    backgroundColor: ['#38bdf8', '#c084fc', '#f87171', '#fbbf24', '#4ade80'],
+                    data: [{semi_eval//10000}, {bio_eval//10000}, {kq['eval_krw']//10000}, {rem_cash//10000}, {yg['eval_krw']//10000}],
+                    backgroundColor: ['#38bdf8', '#c084fc', '#f87171', '#4ade80', '#fbbf24'],
                     borderWidth: 0
                 }}]
             }},
@@ -1002,7 +969,7 @@ def main():
             const btn = document.getElementById("btn-live-refresh");
             const badge = document.getElementById("live-status-badge");
             if (btn) btn.textContent = "⏳ 수신 중...";
-            if (badge) badge.textContent = "⏳ V10.0 실시간 동기화 중...";
+            if (badge) badge.textContent = "⏳ V10.1 실시간 동기화 중...";
 
             try {{
                 const res = await fetch(WORKER_API_URL + "?mode=live&t=" + Date.now());
@@ -1021,6 +988,7 @@ def main():
 
                 setTxt("q-cash-pct", d.kpi.cashRatioPct.toFixed(1) + "%");
                 setTxt("q-cash-man", Math.round(d.kpi.remCashKrw / 10000).toLocaleString() + "만 원");
+                setTxt("q-tax-free", Math.round(d.taxInfo.remainingFree / 10000).toLocaleString() + "만");
 
                 d.semiPeers.forEach((sp, idx) => {{
                     const pEl = document.getElementById("semi-pct-" + idx);
@@ -1046,7 +1014,6 @@ def main():
                 updateSigCardDOM("kq", s.kq, `<span class="sub">₩${{Math.round(s.kq.price).toLocaleString()}} (${{(s.kq.pct>=0?'+':'') + s.kq.pct.toFixed(2)}}%)</span>`, `<span class="${{s.kq.retPct>=0?'pos':'neg'}}">${{s.kq.retPct.toFixed(1)}}%</span>`);
                 updateSigCardDOM("yg", s.yg, `<span class="sub">₩${{Math.round(s.yg.price).toLocaleString()}} (${{(s.yg.pct>=0?'+':'') + s.yg.pct.toFixed(2)}}%)</span>`, `<span class="${{s.yg.retPct>=0?'pos':'neg'}}">${{s.yg.retPct.toFixed(1)}}%</span>`);
                 updateSigCardDOM("or1", s.or1, `<span class="sub">₩${{Math.round(s.or1.price).toLocaleString()}} (${{(s.or1.pct>=0?'+':'') + s.or1.pct.toFixed(2)}}%)</span>`, `<span class="${{s.or2.retPct>=0?'pos':'neg'}}">${{s.or2.retPct.toFixed(1)}}%</span>`);
-                updateSigCardDOM("ab", s.ab, `<span class="sub">₩${{Math.round(s.ab.price).toLocaleString()}} (${{(s.ab.pct>=0?'+':'') + s.ab.pct.toFixed(2)}}%)</span>`, `<span class="${{s.ab.retPct>=0?'pos':'neg'}}">${{s.ab.retPct.toFixed(1)}}%</span>`);
 
                 const updHold = (k, obj, isUsd) => {{
                     setTxt("h-" + k + "-q", obj.qty.toLocaleString());
@@ -1060,17 +1027,17 @@ def main():
                 updHold("ram", s.ram, true); updHold("vrt", s.vrt, true);
                 updHold("kq", s.kq, false); updHold("okins", s.okins, false);
                 updHold("yg", s.yg, false); updHold("or1", s.or1, false);
-                updHold("or2", s.or2, false); updHold("ab", s.ab, false);
+                updHold("or2", s.or2, false);
 
                 pfChart.data.datasets[0].data = [
                     Math.round(d.kpi.semiEvalKrw / 10000),
                     Math.round(d.kpi.bioEvalKrw / 10000),
                     Math.round(d.kpi.kqEvalKrw / 10000),
-                    Math.round(d.kpi.ygEvalKrw / 10000),
-                    Math.round(d.kpi.remCashKrw / 10000)
+                    Math.round(d.kpi.remCashKrw / 10000),
+                    Math.round(d.kpi.ygEvalKrw / 10000)
                 ];
                 pfChart.update();
-                if (badge) badge.textContent = "🟢 V10.0 LIVE 동기화 완료";
+                if (badge) badge.textContent = "🟢 V10.1 LIVE 동기화 완료";
             }} catch (e) {{
                 if (badge) badge.textContent = "⚪ 스냅샷 표시 중";
             }} finally {{
@@ -1095,8 +1062,7 @@ def main():
         {"name": f"US 버티브 VRT ({vrt['qty']}주)", "price_str": f"${vrt['curr']:.2f} ({vrt['pct']:+.2f}%) {vrt['session']}", "my_ret": vrt["ret_pct"], "m": vrt, "color": "#60a5fa"},
         {"name": f"KR 코스닥레버 ({kq['qty']:,}주)", "price_str": f"₩{kq['curr']:,.0f} ({kq['pct']:+.2f}%)", "my_ret": kq["ret_pct"], "m": kq, "color": "#f87171"},
         {"name": f"KR 와이지-원 ({yg['qty']:,}주)", "price_str": f"₩{yg['curr']:,.0f} ({yg['pct']:+.2f}%)", "my_ret": yg["ret_pct"], "m": yg, "color": "#fbbf24"},
-        {"name": f"KR 오름테라 ({or1_h['qty'] + or2_h['qty']:,}주)", "price_str": f"₩{or1_h['curr']:,.0f} ({or1_h['pct']:+.2f}%)", "my_ret": or2_h["ret_pct"], "m": or1_h, "color": "#c084fc"},
-        {"name": f"KR 앱클론 ({ab['qty']:,}주)", "price_str": f"₩{ab['curr']:,.0f} ({ab['pct']:+.2f}%)", "my_ret": ab["ret_pct"], "m": ab, "color": "#4ade80"}
+        {"name": f"KR 오름테라 ({or1_h['qty'] + or2_h['qty']:,}주)", "price_str": f"₩{or1_h['curr']:,.0f} ({or1_h['pct']:+.2f}%)", "my_ret": or2_h["ret_pct"], "m": or1_h, "color": "#c084fc"}
     ]
 
     img_path = "dashboard_card.png"
@@ -1118,14 +1084,13 @@ def main():
     is_manual_run = (EVENT_NAME == "workflow_dispatch")
     is_scheduled_slot = (not is_manual_run) and (slot != "") and (last_sent != slot_key)
     is_quiet_hour = QUIET_NIGHT_MODE and (1 <= curr_hour <= 6)
-    any_buy_alert = any([ram["alert"], vrt["alert"], kq["alert"], okins["alert"], yg["alert"], or1_h["alert"], ab["alert"]]) and not is_quiet_hour
+    any_buy_alert = any([ram["alert"], vrt["alert"], kq["alert"], okins["alert"], yg["alert"], or1_h["alert"]]) and not is_quiet_hour
 
     if TOKEN and CHAT_ID and (is_scheduled_slot or is_manual_run or any_buy_alert):
-        # [핵심 수정] 텔레그램 sendPhoto 캡션을 5줄(약 380자)로 경량화해 HTML 태그 절단 오류 원천 차단
         semi_tg_str = " | ".join([f"<b>{sp['name']}</b> {sp['pct']:+.1f}%" for sp in semi_peers])
         header_prefix = "🚨 <b>[긴급 수급·타점 포착!]</b>\n" if (any_buy_alert and not is_scheduled_slot and not is_manual_run) else ""
         caption_msg = (
-            f"{header_prefix}🛡️ <b>[V10.0 7종목 마스터 관제 브리핑]</b>\n"
+            f"{header_prefix}🛡️ <b>[V10.1 6종목 마스터 관제 브리핑]</b>\n"
             f"⏰ {now_str} | 환율 ₩{krw_p:,.1f}\n"
             f"💰 총자산: <b>{total_eval//10000:,}만</b> (현금 {rem_cash//10000:,}만 · {cash_ratio:.1f}%)\n"
             f"🧾 2026 예상양도세: <b>{est_tax//10000:,}만</b> (잔여 비과세 {rem_free//10000:,}만)\n"
@@ -1135,7 +1100,7 @@ def main():
 
         inline_kb = {
             "inline_keyboard": [
-                [{"text": "📊 V10.0 3-Tab 실시간 웹 관제탑 열기", "url": DASHBOARD_URL}]
+                [{"text": "📊 V10.1 3-Tab 실시간 웹 관제탑 열기", "url": DASHBOARD_URL}]
             ]
         }
 
