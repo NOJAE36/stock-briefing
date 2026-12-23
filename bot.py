@@ -19,15 +19,17 @@ QUIET_NIGHT_MODE = True
 CACHE_BUST = datetime.datetime.now().strftime("%m%d%H%M")
 DASHBOARD_URL = f"https://{GITHUB_REPO.split('/')[0]}.github.io/{GITHUB_REPO.split('/')[1]}/?v={CACHE_BUST}" if '/' in GITHUB_REPO else f"https://nojae36.github.io/stock-briefing/?v={CACHE_BUST}"
 
+# [V10.3 기본 포트폴리오] CRDO 30주($97.90) 신규 · 버티브 25주($212.9760) 합산 · 7종목(8계좌)
 PORTFOLIO = {
     "RAM": {"name": "RAM (DRAM 2X)", "symbol": "RAM", "avg_usd": 9.6499, "qty": 6518, "fallback_usd": 4.29},
-    "VRT": {"name": "버티브홀딩스", "symbol": "VRT", "avg_usd": 244.63, "qty": 13, "fallback_usd": 178.71},
+    "VRT": {"name": "버티브홀딩스", "symbol": "VRT", "avg_usd": 212.9760, "qty": 25, "fallback_usd": 181.71},
+    "CRDO": {"name": "크레도(CRDO)", "symbol": "CRDO", "avg_usd": 97.9000, "qty": 30, "fallback_usd": 93.31},
     "KODEX_LEV": {"name": "코스닥150레버리지", "tickers": ["233740.KS"], "code6": "233740", "avg_krw": 5681, "qty": 4150, "fallback_krw": 4565},
     "OKINS": {"name": "오킨스전자", "tickers": ["080580.KQ", "080580.KS"], "code6": "080580", "avg_krw": 13424, "qty": 356, "fallback_krw": 13500, "peak_krw": 13500},
     "YG1": {"name": "와이지-원", "tickers": ["019210.KQ", "019210.KS"], "code6": "019210", "avg_krw": 12909, "qty": 656, "fallback_krw": 9730},
     "ORUM1": {"name": "오름테라퓨틱(계좌1)", "tickers": ["475830.KQ", "475830.KS"], "code6": "475830", "avg_krw": 96653, "qty": 256, "fallback_krw": 15730},
     "ORUM2": {"name": "오름테라퓨틱(계좌2)", "tickers": ["475830.KQ", "475830.KS"], "code6": "475830", "avg_krw": 107117, "qty": 1097, "fallback_krw": 15730},
-    "CASH": {"name": "가용 현금", "eval_krw": 10001600}
+    "CASH": {"name": "가용 현금", "eval_krw": 3194812}
 }
 
 DEFAULT_REALIZED_TRADES = [
@@ -64,13 +66,16 @@ def detect_cloudflare_worker_url():
 
 def sync_state_from_worker(worker_url):
     default_state = {
-        "version": "10.2",
-        "cashKrw": 10001600,
+        "version": "10.3",
+        "cashKrw": 3194812,
         "swingVaultKrw": 0,
         "tax": {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0},
         "sniperTargets": {"okinsTargetKrw": 15000, "okinsTrailPct": -5.0, "ygSellKrw": 10150, "kqTrimKrw": 5100, "ramReboundUsd": 5.50},
         "realizedTrades": DEFAULT_REALIZED_TRADES,
-        "history": ["12/21: 앱클론 256주(₩27,350) 전량 매도 (-650만 확정 · +700만 현금 확보)"]
+        "history": [
+            "12/23: 버티브 12주($178.68) 추매 · CRDO 30주($97.90) 신규 편입 (V10.3)",
+            "12/21: 앱클론 256주(₩27,350) 전량 매도 (-650만 확정 · +700만 현금 확보)"
+        ]
     }
     if not worker_url:
         return default_state
@@ -78,7 +83,7 @@ def sync_state_from_worker(worker_url):
         resp = requests.get(f"{worker_url}?mode=state&t={CACHE_BUST}", timeout=8)
         if resp.status_code == 200:
             st = resp.json()
-            if st.get("version") == "10.2" and "core" in st:
+            if st.get("version") == "10.3" and "core" in st:
                 for k, v in st["core"].items():
                     if k in PORTFOLIO:
                         PORTFOLIO[k]["qty"] = int(v.get("qty", PORTFOLIO[k]["qty"]))
@@ -465,17 +470,17 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
             blocks = make_score_blocks(score, rsi)
             alert = False
             if c1 and score == 4:
-                sig, short_st, cash, alert = f"🔥 4중검증 진바닥 ({score}/4)", "진바닥(4/4)", "확보 현금 1,000만 중 분할 진입 검토", True
+                sig, short_st, cash, alert = f"🔥 4중검증 진바닥 ({score}/4)", "진바닥(4/4)", "잔여 현금 핵심 분할 검토", True
             elif streak3d and score >= 2:
                 sig, short_st, cash, alert = f"🔥 3일연속 매집 ({score}/4)", f"3일매집({score}/4)", "메이저 연속매집 · 홀딩/추적", True
             elif c1 and score == 3 and (c3 or c4):
-                sig, short_st, cash = f"✅ 1차 반등타점 ({score}/4)", "타점(3/4)", "소액 분할 스윙 검토 가능"
+                sig, short_st, cash = f"✅ 1차 반등타점 ({score}/4)", "타점(3/4)", "반등 확인 · 현금비중 감안 신중"
             elif c1 and score <= 2:
                 sig, short_st, cash = f"⚠️ 하락칼날 주의 ({score}/4)", f"칼날({score}/4)", "수급 유입 전 추매 금지"
             elif rsi > 72:
-                sig, short_st, cash = f"🚨 단기 과열 ({score}/4)", f"과열({score}/4)", "일부 익절 · 현금 추가 확보 권장"
+                sig, short_st, cash = f"🚨 단기 과열 ({score}/4)", f"과열({score}/4)", "일부 익절 · 현금비중 확보 권장"
             else:
-                sig, short_st, cash = f"⏸ 중립·관망 ({score}/4)", f"관망({score}/4)", "현금 1,000만 대기 · 타점 확인"
+                sig, short_st, cash = f"⏸ 중립·관망 ({score}/4)", f"관망({score}/4)", "현금 319만 보존 · 반등 대기"
 
             return {
                 "curr": curr, "pct": pct, "session": session_tag, "rsi": rsi, "disp": disp20, "pct_b": pct_b, "vol_ratio": vol_ratio,
@@ -525,7 +530,7 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, sem
     img = Image.new("RGB", (W, H), "#070b14")
     draw = ImageDraw.Draw(img)
 
-    draw.text((28, 20), "마스터 비주얼 관제탑 V10.2 (6종목·확정손익장부)", font=f_title, fill="#38bdf8")
+    draw.text((28, 20), "마스터 비주얼 관제탑 V10.3 (7종목·CRDO·VRT반영)", font=f_title, fill="#38bdf8")
     draw.text((W - 28, 26), f"동기화: {now_str} | 환율 ₩{krw_p:,.1f}", font=f_sub, fill="#94a3b8", anchor="ra")
 
     pnl_col = "#4ade80" if kpi["total_pnl"] >= 0 else "#f87171"
@@ -555,7 +560,7 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, sem
         draw.text((sx0 + 12, sy0_box + 31), sp["price_str"], font=f_card_b, fill="#f8fafc")
 
     sy0 = 382
-    draw.text((28, sy0), "보유 6종목 스마트머니 수급 & 4중 검증 스위치", font=f_sec, fill="#38bdf8")
+    draw.text((28, sy0), "보유 7종목 스마트머니 수급 & 4중 검증 스위치", font=f_sec, fill="#38bdf8")
 
     row_y = header_end_y
     for st in stocks_info:
@@ -672,10 +677,11 @@ def main():
     or_trend = fetch_kr_investor_trend("475830")
 
     krw_m = get_quad_verified_metrics("KRW=X")
-    krw_p = krw_m["curr"] if krw_m["curr"] > 0 else 1337.9
+    krw_p = krw_m["curr"] if krw_m["curr"] > 0 else 1339.6
 
     ram = get_quad_verified_metrics("RAM", 35.0, -9.0, {"mu_cmf20": mu_peer["cmf20"], "base_ret10d": mu_peer["ret10d"], "base_name": "MU"})
     vrt = get_quad_verified_metrics("VRT", 35.0, -9.0, {"use_self_cmf": True})
+    crdo = get_quad_verified_metrics("CRDO", 35.0, -9.0, {"use_self_cmf": True})
     kq = get_quad_verified_metrics(["233740.KS"], 34.0, -9.0, {"inv_trend": kq_trend, "base_ret10d": kq_base_peer["ret10d"], "base_name": "코스닥150"})
     okins = get_quad_verified_metrics(["080580.KQ", "080580.KS"], 36.0, -8.0, {"inv_trend": ok_trend})
     yg = get_quad_verified_metrics(["019210.KQ", "019210.KS"], 38.0, -7.0, {"inv_trend": yg_trend})
@@ -706,13 +712,14 @@ def main():
 
     ram = enrich_us(ram, "RAM")
     vrt = enrich_us(vrt, "VRT")
+    crdo = enrich_us(crdo, "CRDO")
     kq = enrich_kr(kq, "KODEX_LEV")
     okins = enrich_kr(okins, "OKINS")
     yg = enrich_kr(yg, "YG1")
     or1_h = enrich_kr(or1, "ORUM1")
     or2_h = enrich_kr(or1, "ORUM2")
 
-    rem_cash = int(synced_state.get("cashKrw", 10001600))
+    rem_cash = int(synced_state.get("cashKrw", 3194812))
     vault = int(synced_state.get("swingVaultKrw", 0))
     tx = synced_state.get("tax", {"kakaoGainKrw": 660510, "miraeGainKrw": -430535, "additionalGainKrw": 0})
     net_gain = int(tx.get("kakaoGainKrw", 660510)) + int(tx.get("miraeGainKrw", -430535)) + int(tx.get("additionalGainKrw", 0))
@@ -725,15 +732,15 @@ def main():
     r_stats = calc_realized_stats(realized_trades)
     realized_rows_html = render_realized_rows_html(realized_trades)
 
-    stock_cost = ram["cost_krw"] + vrt["cost_krw"] + kq["cost_krw"] + okins["cost_krw"] + yg["cost_krw"] + or1_h["cost_krw"] + or2_h["cost_krw"]
-    stock_eval = ram["eval_krw"] + vrt["eval_krw"] + kq["eval_krw"] + okins["eval_krw"] + yg["eval_krw"] + or1_h["eval_krw"] + or2_h["eval_krw"]
+    stock_cost = ram["cost_krw"] + vrt["cost_krw"] + crdo["cost_krw"] + kq["cost_krw"] + okins["cost_krw"] + yg["cost_krw"] + or1_h["cost_krw"] + or2_h["cost_krw"]
+    stock_eval = ram["eval_krw"] + vrt["eval_krw"] + crdo["eval_krw"] + kq["eval_krw"] + okins["eval_krw"] + yg["eval_krw"] + or1_h["eval_krw"] + or2_h["eval_krw"]
     total_pnl = stock_eval - stock_cost
     stock_ret = (total_pnl / stock_cost) * 100.0 if stock_cost > 0 else 0.0
     total_eval = stock_eval + rem_cash
     cash_ratio = (rem_cash / total_eval) * 100.0 if total_eval > 0 else 0.0
     kpi = {"total_eval": total_eval, "stock_eval": stock_eval, "total_pnl": total_pnl, "stock_ret": stock_ret, "rem_cash": rem_cash, "cash_ratio": cash_ratio, "vault": vault}
 
-    semi_eval = ram["eval_krw"] + okins["eval_krw"] + vrt["eval_krw"]
+    semi_eval = ram["eval_krw"] + vrt["eval_krw"] + crdo["eval_krw"] + okins["eval_krw"]
     bio_eval = or1_h["eval_krw"] + or2_h["eval_krw"]
 
     ok_peak = max(float(PORTFOLIO["OKINS"].get("peak_krw", okins["avg"])), okins["curr"], okins["avg"])
@@ -746,22 +753,23 @@ def main():
     trials_html = "".join([f'<div class="bio-item"><div class="bio-hd"><span class="bio-drug">[{t["drug_tag"]}]</span><span class="bio-tag {t["st_cls"]}">{t["st_icon"]} {t["status"]} ({t["last_update"]})</span></div><a href="{t["link"]}" target="_blank"><b>{t["nct_id"]}</b> · {t["title"]}</a></div>' for t in bio_trials]) or '<div class="sub">미국 임상 DB 조회 대기 중</div>'
     disc_html = "".join([f'<div class="bio-item"><div class="bio-hd"><span class="bio-tag {d["badge_cls"]}">{d["badge_txt"]} · {d["corp"]}</span><span class="meta">{d["time"]}</span></div><a href="{d["link"]}" target="_blank">{d["title"]}</a><div class="bio-act">💡 AI 판독: {d["action"]}</div></div>' for d in bio_disc]) or '<div class="sub">최근 7일 내 주요 공시 변동 없음</div>'
 
-    news = (get_latest_strict_news("엔비디아 OR 마이크론 OR 오킨스전자 OR 버티브", "[반도체·AI]", 2) +
+    news = (get_latest_strict_news("엔비디아 OR 마이크론 OR 크레도 OR 버티브 OR 오킨스전자", "[반도체·AI]", 2) +
             get_latest_strict_news("코스닥 수급 OR 미국 금리 환율", "[매크로]", 1) +
             get_latest_strict_news("오름테라퓨틱", "[바이오]", 2))
     news_html = "".join([f'<div class="n-item"><div class="n-hd"><span class="tag">{x["tag"]}</span><span class="meta">{x["time"]} | {x["source"]}</span></div><a href="{x["link"]}" target="_blank">{x["title"]}</a></div>' for x in news]) or '<div class="n-item">최근 48시간 내 속보 없음</div>'
 
     semi_bar_html = "".join([f'<div class="semi-tile"><div class="semi-top"><span>{sp["name"]}</span><span class="{"pos" if sp["pct"]>=0 else "neg"}" id="semi-pct-{idx}">{sp["pct"]:+.2f}%</span></div><div class="semi-val" id="semi-val-{idx}">{sp["price_str"]}</div></div>' for idx, sp in enumerate(semi_peers)])
 
+    # 4×2 퀵 그리드 (7종목 + 현금비중 = 8칸 균형 배치)
     quick_grid_html = (
         render_quick_tile("ram", "RAM", ram) +
         render_quick_tile("vrt", "버티브", vrt) +
+        render_quick_tile("crdo", "CRDO", crdo) +
         render_quick_tile("kq", "코스닥레버", kq) +
         render_quick_tile("okins", "오킨스", okins) +
         render_quick_tile("yg", "와이지원", yg) +
         render_quick_tile("or1", "오름테라", or1_h) +
-        f'<div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">{cash_ratio:.1f}%</div><div class="q-st" id="q-cash-man">{rem_cash//10000:,}만 원</div></div>' +
-        f'<div class="q-tile q-wait"><div class="q-name">확정손익</div><div class="q-score {"pos" if r_stats["net_pnl"]>=0 else "neg"}" style="font-weight:800;" id="q-real-net">{r_stats["net_pnl"]//10000:+,}만</div><div class="q-st" id="q-real-wr">승률 {r_stats["win_rate"]}%</div></div>'
+        f'<div class="q-tile q-wait"><div class="q-name">현금비중</div><div class="q-score" style="color:#4ade80;font-weight:800;" id="q-cash-pct">{cash_ratio:.1f}%</div><div class="q-st" id="q-cash-man">{rem_cash//10000:,}만 원</div></div>'
     )
 
     cls_fn = lambda r: "pos" if r >= 0 else "neg"
@@ -769,6 +777,7 @@ def main():
         render_sig_card("okins", f"⚡ 오킨스전자 ({okins['qty']:,}주 · 수익보존)", f'<span class="sub">₩{okins["curr"]:,.0f} ({okins["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(okins["ret_pct"])}">{okins["ret_pct"]:+.2f}%</span>', okins, "#2dd4bf") +
         render_sig_card("ram", f"🇺🇸 RAM ({ram['qty']:,}주)", f'<span class="badge">{ram["session"]}</span> <span class="sub">${ram["curr"]:.2f} ({ram["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(ram["ret_pct"])}">{ram["ret_pct"]:+.1f}%</span>', ram, "#38bdf8") +
         render_sig_card("vrt", f"🇺🇸 버티브홀딩스 VRT ({vrt['qty']}주)", f'<span class="badge">{vrt["session"]}</span> <span class="sub">${vrt["curr"]:.2f} ({vrt["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(vrt["ret_pct"])}">{vrt["ret_pct"]:+.1f}%</span>', vrt, "#60a5fa") +
+        render_sig_card("crdo", f"🇺🇸 크레도 CRDO ({crdo['qty']}주)", f'<span class="badge">{crdo["session"]}</span> <span class="sub">${crdo["curr"]:.2f} ({crdo["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(crdo["ret_pct"])}">{crdo["ret_pct"]:+.1f}%</span>', crdo, "#f472b6") +
         render_sig_card("kq", f"🇰🇷 코스닥150레버 ({kq['qty']:,}주)", f'<span class="sub">₩{kq["curr"]:,.0f} ({kq["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(kq["ret_pct"])}">{kq["ret_pct"]:+.1f}%</span>', kq, "#f87171") +
         render_sig_card("yg", f"🔧 와이지-원 ({yg['qty']:,}주)", f'<span class="sub">₩{yg["curr"]:,.0f} ({yg["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(yg["ret_pct"])}">{yg["ret_pct"]:+.1f}%</span>', yg, "#fbbf24") +
         render_sig_card("or1", f"🧬 오름테라퓨틱 ({or1_h['qty'] + or2_h['qty']:,}주)", f'<span class="sub">₩{or1_h["curr"]:,.0f} ({or1_h["pct"]:+.2f}%)</span>', f'<span class="{cls_fn(or2_h["ret_pct"])}">{or2_h["ret_pct"]:+.1f}%</span>', or1_h, "#c084fc")
@@ -783,9 +792,9 @@ def main():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>마스터 관제탑 V10.2 (확정손익 장부)</title>
+    <title>마스터 관제탑 V10.3 (7종목·CRDO·VRT)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script id="v102-state-backup" type="application/json">{state_json_str}</script>
+    <script id="v103-state-backup" type="application/json">{state_json_str}</script>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #070b14; color: #f8fafc; margin: 0; padding: 12px; max-width: 600px; margin: auto; }}
         .top-hd {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }}
@@ -863,7 +872,7 @@ def main():
 </head>
 <body>
     <div class="top-hd">
-        <div class="top-title">🛡️ 마스터 관제탑 V10.2 (확정손익 장부)</div>
+        <div class="top-title">🛡️ 마스터 관제탑 V10.3 (7종목·CRDO·VRT)</div>
         <a href="dashboard_card.png" target="_blank" style="font-size:0.71rem;color:#2dd4bf;border:1px solid #2dd4bf;padding:3px 8px;border-radius:5px;">🖼️ 요약이미지</a>
     </div>
 
@@ -897,7 +906,7 @@ def main():
 
     <div class="semi-hd">
         <span>⚡ 글로벌 반도체 · HBM 4대 풍향계</span>
-        <span id="live-status-badge" style="color:#4ade80;">● V10.2 LIVE</span>
+        <span id="live-status-badge" style="color:#4ade80;">● V10.3 LIVE</span>
     </div>
     <div class="semi-grid">{semi_bar_html}</div>
     <div class="q-grid">{quick_grid_html}</div>
@@ -927,11 +936,11 @@ def main():
                         <div class="range-dot" id="ok-dot" style="left:{ok_pos}%;"></div>
                     </div>
                 </div>
-                <div class="sub">💡 확보 현금 1,000만 원 · 와이지-원 ₩10,150+ 반등 매도 5분 스나이퍼 연동 중</div>
+                <div class="sub">💡 와이지-원 ₩10,150+ · 코스닥레버 ₩5,100+ 현금화 5분 스나이퍼 연동 중</div>
             </div>
         </div>
         <div class="card">
-            <h2>🎯 6종목 스마트머니 수급 &amp; 4중 검증 스위치</h2>
+            <h2>🎯 7종목 스마트머니 수급 &amp; 4중 검증 스위치</h2>
             {sig_cards_html}
         </div>
     </div>
@@ -962,15 +971,16 @@ def main():
         </div>
 
         <div class="card">
-            <h2>💼 보유 7계좌 상세 평가 &amp; 자산 비중</h2>
+            <h2>💼 보유 8계좌 상세 평가 &amp; 자산 비중</h2>
             <div style="width:210px;margin:0 auto 12px auto;"><canvas id="pfChart"></canvas></div>
             <div class="row"><span><b>RAM (DRAM 2X)</b> (<span id="h-ram-q">{ram['qty']:,}</span>주 · $<span id="h-ram-a">{ram['avg']:.4f}</span>)<br><span class="sub" id="h-ram-s">현재 ${ram['curr']:.2f} ({ram['session']})</span></span><span class="{cls_fn(ram['ret_pct'])}" id="h-ram-v" style="text-align:right;">{ram['ret_pct']:+.2f}%<br>{ram['eval_krw']//10000:,}만 ({ram['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>코스닥150레버리지</b> (<span id="h-kq-q">{kq['qty']:,}</span>주 · ₩{kq['avg']:,.0f})<br><span class="sub" id="h-kq-s">현재 ₩{kq['curr']:,.0f} ({kq['pct']:+.2f}%)</span></span><span class="{cls_fn(kq['ret_pct'])}" id="h-kq-v" style="text-align:right;">{kq['ret_pct']:+.2f}%<br>{kq['eval_krw']//10000:,}만 ({kq['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>오름테라퓨틱(계좌2)</b> ({or2_h['qty']:,}주 · ₩{or2_h['avg']:,.0f})<br><span class="sub" id="h-or2-s">현재 ₩{or2_h['curr']:,.0f} ({or2_h['pct']:+.2f}%)</span></span><span class="{cls_fn(or2_h['ret_pct'])}" id="h-or2-v" style="text-align:right;">{or2_h['ret_pct']:+.2f}%<br>{or2_h['eval_krw']//10000:,}만 ({or2_h['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>와이지-원</b> (<span id="h-yg-q">{yg['qty']:,}</span>주 · ₩{yg['avg']:,.0f})<br><span class="sub" id="h-yg-s">현재 ₩{yg['curr']:,.0f} ({yg['pct']:+.2f}%)</span></span><span class="{cls_fn(yg['ret_pct'])}" id="h-yg-v" style="text-align:right;">{yg['ret_pct']:+.2f}%<br>{yg['eval_krw']//10000:,}만 ({yg['pnl_krw']//10000:+,}만)</span></div>
+            <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">{vrt['qty']:,}</span>주 · ${vrt['avg']:.2f})<br><span class="sub" id="h-vrt-s">현재 ${vrt['curr']:.2f} ({vrt['session']})</span></span><span class="{cls_fn(vrt['ret_pct'])}" id="h-vrt-v" style="text-align:right;">{vrt['ret_pct']:+.2f}%<br>{vrt['eval_krw']//10000:,}만 ({vrt['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>오킨스전자</b> (<span id="h-okins-q">{okins['qty']:,}</span>주 · ₩{okins['avg']:,.0f})<br><span class="sub" id="h-okins-s">현재 ₩{okins['curr']:,.0f} ({okins['pct']:+.2f}%)</span></span><span class="{cls_fn(okins['ret_pct'])}" id="h-okins-v" style="text-align:right;">{okins['ret_pct']:+.2f}%<br>{okins['eval_krw']//10000:,}만 ({okins['pnl_krw']//10000:+,}만)</span></div>
             <div class="row"><span><b>오름테라퓨틱(계좌1)</b> ({or1_h['qty']:,}주 · ₩{or1_h['avg']:,.0f})<br><span class="sub" id="h-or1-s">현재 ₩{or1_h['curr']:,.0f} ({or1_h['pct']:+.2f}%)</span></span><span class="{cls_fn(or1_h['ret_pct'])}" id="h-or1-v" style="text-align:right;">{or1_h['ret_pct']:+.2f}%<br>{or1_h['eval_krw']//10000:,}만 ({or1_h['pnl_krw']//10000:+,}만)</span></div>
-            <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">{vrt['qty']:,}</span>주 · ${vrt['avg']:.2f})<br><span class="sub" id="h-vrt-s">현재 ${vrt['curr']:.2f} ({vrt['session']})</span></span><span class="{cls_fn(vrt['ret_pct'])}" id="h-vrt-v" style="text-align:right;">{vrt['ret_pct']:+.2f}%<br>{vrt['eval_krw']//10000:,}만 ({vrt['pnl_krw']//10000:+,}만)</span></div>
+            <div class="row"><span><b>크레도 (CRDO)</b> (<span id="h-crdo-q">{crdo['qty']:,}</span>주 · ${crdo['avg']:.2f})<br><span class="sub" id="h-crdo-s">현재 ${crdo['curr']:.2f} ({crdo['session']})</span></span><span class="{cls_fn(crdo['ret_pct'])}" id="h-crdo-v" style="text-align:right;">{crdo['ret_pct']:+.2f}%<br>{crdo['eval_krw']//10000:,}만 ({crdo['pnl_krw']//10000:+,}만)</span></div>
         </div>
         <div class="card"><h2>📰 최근 48시간 핵심 속보</h2>{news_html}</div>
     </div>
@@ -989,10 +999,10 @@ def main():
         const pfChart = new Chart(document.getElementById('pfChart'), {{
             type: 'doughnut',
             data: {{
-                labels: ['반도체·AI(RAM·오킨스·VRT)', '바이오(오름테라퓨틱)', '코스닥150레버리지', '가용현금', '와이지-원'],
+                labels: ['반도체·AI(RAM·VRT·CRDO·오킨스)', '바이오(오름테라퓨틱)', '코스닥150레버리지', '와이지-원', '가용현금'],
                 datasets: [{{
-                    data: [{semi_eval//10000}, {bio_eval//10000}, {kq['eval_krw']//10000}, {rem_cash//10000}, {yg['eval_krw']//10000}],
-                    backgroundColor: ['#38bdf8', '#c084fc', '#f87171', '#4ade80', '#fbbf24'],
+                    data: [{semi_eval//10000}, {bio_eval//10000}, {kq['eval_krw']//10000}, {yg['eval_krw']//10000}, {rem_cash//10000}],
+                    backgroundColor: ['#38bdf8', '#c084fc', '#f87171', '#fbbf24', '#4ade80'],
                     borderWidth: 0
                 }}]
             }},
@@ -1043,10 +1053,6 @@ def main():
             if (netEl) {{ netEl.textContent = fmtMan(rs.netPnlKrw) + " 원"; netEl.className = "kpi-val " + (rs.netPnlKrw >= 0 ? "pos" : "neg"); }}
             setTxt("kpi-real-sub", `익절 +${{Math.round(rs.totalProfitKrw / 10000).toLocaleString()}}만 / 손절 ${{Math.round(rs.totalLossKrw / 10000).toLocaleString()}}만 (${{rs.winRate}}%)`);
 
-            const qNet = document.getElementById("q-real-net");
-            if (qNet) {{ qNet.textContent = fmtMan(rs.netPnlKrw); qNet.className = "q-score " + (rs.netPnlKrw >= 0 ? "pos" : "neg"); }}
-            setTxt("q-real-wr", "승률 " + rs.winRate + "%");
-
             const krEl = document.getElementById("r-kr-pnl");
             if (krEl) {{ krEl.textContent = fmtMan(rs.krPnlKrw); krEl.className = rs.krPnlKrw >= 0 ? "pos" : "neg"; }}
             const usEl = document.getElementById("r-us-pnl");
@@ -1076,7 +1082,7 @@ def main():
             const btn = document.getElementById("btn-live-refresh");
             const badge = document.getElementById("live-status-badge");
             if (btn) btn.textContent = "⏳ 수신 중...";
-            if (badge) badge.textContent = "⏳ V10.2 실시간 동기화 중...";
+            if (badge) badge.textContent = "⏳ V10.3 실시간 동기화 중...";
 
             try {{
                 const res = await fetch(WORKER_API_URL + "?mode=live&t=" + Date.now());
@@ -1120,6 +1126,7 @@ def main():
                 updateSigCardDOM("okins", s.okins, `<span class="sub">₩${{Math.round(s.okins.price).toLocaleString()}} (${{(s.okins.pct>=0?'+':'') + s.okins.pct.toFixed(2)}}%)</span>`, `<span class="${{s.okins.retPct>=0?'pos':'neg'}}">${{(s.okins.retPct>=0?'+':'') + s.okins.retPct.toFixed(2)}}%</span>`);
                 updateSigCardDOM("ram", s.ram, `<span class="badge">${{s.ram.session}}</span> <span class="sub">$${{s.ram.price.toFixed(2)}} (${{(s.ram.pct>=0?'+':'') + s.ram.pct.toFixed(2)}}%)</span>`, `<span class="${{s.ram.retPct>=0?'pos':'neg'}}">${{s.ram.retPct.toFixed(1)}}%</span>`);
                 updateSigCardDOM("vrt", s.vrt, `<span class="badge">${{s.vrt.session}}</span> <span class="sub">$${{s.vrt.price.toFixed(2)}} (${{(s.vrt.pct>=0?'+':'') + s.vrt.pct.toFixed(2)}}%)</span>`, `<span class="${{s.vrt.retPct>=0?'pos':'neg'}}">${{s.vrt.retPct.toFixed(1)}}%</span>`);
+                updateSigCardDOM("crdo", s.crdo, `<span class="badge">${{s.crdo.session}}</span> <span class="sub">$${{s.crdo.price.toFixed(2)}} (${{(s.crdo.pct>=0?'+':'') + s.crdo.pct.toFixed(2)}}%)</span>`, `<span class="${{s.crdo.retPct>=0?'pos':'neg'}}">${{(s.crdo.retPct>=0?'+':'') + s.crdo.retPct.toFixed(1)}}%</span>`);
                 updateSigCardDOM("kq", s.kq, `<span class="sub">₩${{Math.round(s.kq.price).toLocaleString()}} (${{(s.kq.pct>=0?'+':'') + s.kq.pct.toFixed(2)}}%)</span>`, `<span class="${{s.kq.retPct>=0?'pos':'neg'}}">${{s.kq.retPct.toFixed(1)}}%</span>`);
                 updateSigCardDOM("yg", s.yg, `<span class="sub">₩${{Math.round(s.yg.price).toLocaleString()}} (${{(s.yg.pct>=0?'+':'') + s.yg.pct.toFixed(2)}}%)</span>`, `<span class="${{s.yg.retPct>=0?'pos':'neg'}}">${{s.yg.retPct.toFixed(1)}}%</span>`);
                 updateSigCardDOM("or1", s.or1, `<span class="sub">₩${{Math.round(s.or1.price).toLocaleString()}} (${{(s.or1.pct>=0?'+':'') + s.or1.pct.toFixed(2)}}%)</span>`, `<span class="${{s.or2.retPct>=0?'pos':'neg'}}">${{s.or2.retPct.toFixed(1)}}%</span>`);
@@ -1133,7 +1140,7 @@ def main():
                         vEl.innerHTML = `${{(obj.retPct>=0?'+':'') + obj.retPct.toFixed(2)}}%<br>${{Math.round(obj.evalKrw/10000).toLocaleString()}}만 (${{fmtMan(obj.pnlKrw)}})`;
                     }}
                 }};
-                updHold("ram", s.ram, true); updHold("vrt", s.vrt, true);
+                updHold("ram", s.ram, true); updHold("vrt", s.vrt, true); updHold("crdo", s.crdo, true);
                 updHold("kq", s.kq, false); updHold("okins", s.okins, false);
                 updHold("yg", s.yg, false); updHold("or1", s.or1, false);
                 updHold("or2", s.or2, false);
@@ -1142,11 +1149,11 @@ def main():
                     Math.round(d.kpi.semiEvalKrw / 10000),
                     Math.round(d.kpi.bioEvalKrw / 10000),
                     Math.round(d.kpi.kqEvalKrw / 10000),
-                    Math.round(d.kpi.remCashKrw / 10000),
-                    Math.round(d.kpi.ygEvalKrw / 10000)
+                    Math.round(d.kpi.ygEvalKrw / 10000),
+                    Math.round(d.kpi.remCashKrw / 10000)
                 ];
                 pfChart.update();
-                if (badge) badge.textContent = "🟢 V10.2 LIVE 동기화 완료";
+                if (badge) badge.textContent = "🟢 V10.3 LIVE 동기화 완료";
             }} catch (e) {{
                 if (badge) badge.textContent = "⚪ 스냅샷 표시 중";
             }} finally {{
@@ -1169,6 +1176,7 @@ def main():
         {"name": f"KR 오킨스전자 ({okins['qty']:,}주)", "price_str": f"₩{okins['curr']:,.0f} ({okins['pct']:+.2f}%)", "my_ret": okins["ret_pct"], "m": okins, "color": "#2dd4bf"},
         {"name": f"US RAM ({ram['qty']:,}주)", "price_str": f"${ram['curr']:.2f} ({ram['pct']:+.2f}%) {ram['session']}", "my_ret": ram["ret_pct"], "m": ram, "color": "#38bdf8"},
         {"name": f"US 버티브 VRT ({vrt['qty']}주)", "price_str": f"${vrt['curr']:.2f} ({vrt['pct']:+.2f}%) {vrt['session']}", "my_ret": vrt["ret_pct"], "m": vrt, "color": "#60a5fa"},
+        {"name": f"US 크레도 CRDO ({crdo['qty']}주)", "price_str": f"${crdo['curr']:.2f} ({crdo['pct']:+.2f}%) {crdo['session']}", "my_ret": crdo["ret_pct"], "m": crdo, "color": "#f472b6"},
         {"name": f"KR 코스닥레버 ({kq['qty']:,}주)", "price_str": f"₩{kq['curr']:,.0f} ({kq['pct']:+.2f}%)", "my_ret": kq["ret_pct"], "m": kq, "color": "#f87171"},
         {"name": f"KR 와이지-원 ({yg['qty']:,}주)", "price_str": f"₩{yg['curr']:,.0f} ({yg['pct']:+.2f}%)", "my_ret": yg["ret_pct"], "m": yg, "color": "#fbbf24"},
         {"name": f"KR 오름테라 ({or1_h['qty'] + or2_h['qty']:,}주)", "price_str": f"₩{or1_h['curr']:,.0f} ({or1_h['pct']:+.2f}%)", "my_ret": or2_h["ret_pct"], "m": or1_h, "color": "#c084fc"}
@@ -1193,23 +1201,23 @@ def main():
     is_manual_run = (EVENT_NAME == "workflow_dispatch")
     is_scheduled_slot = (not is_manual_run) and (slot != "") and (last_sent != slot_key)
     is_quiet_hour = QUIET_NIGHT_MODE and (1 <= curr_hour <= 6)
-    any_buy_alert = any([ram["alert"], vrt["alert"], kq["alert"], okins["alert"], yg["alert"], or1_h["alert"]]) and not is_quiet_hour
+    any_buy_alert = any([ram["alert"], vrt["alert"], crdo["alert"], kq["alert"], okins["alert"], yg["alert"], or1_h["alert"]]) and not is_quiet_hour
 
     if TOKEN and CHAT_ID and (is_scheduled_slot or is_manual_run or any_buy_alert):
         semi_tg_str = " | ".join([f"<b>{sp['name']}</b> {sp['pct']:+.1f}%" for sp in semi_peers])
         header_prefix = "🚨 <b>[긴급 수급·타점 포착!]</b>\n" if (any_buy_alert and not is_scheduled_slot and not is_manual_run) else ""
         caption_msg = (
-            f"{header_prefix}🛡️ <b>[V10.2 6종목 &amp; 확정손익 관제 브리핑]</b>\n"
+            f"{header_prefix}🛡️ <b>[V10.3 7종목 &amp; 확정손익 관제 브리핑]</b>\n"
             f"⏰ {now_str} | 환율 ₩{krw_p:,.1f}\n"
             f"💰 총자산: <b>{total_eval//10000:,}만</b> (현금 {rem_cash//10000:,}만 · {cash_ratio:.1f}%)\n"
             f"📜 확정손익: <b>{r_stats['net_pnl']//10000:+,}만</b> (승률 {r_stats['win_rate']}%) | 비과세 <b>{rem_free//10000:,}만</b>\n"
             f"⚡ 반도체: {semi_tg_str}\n"
-            f"💡 오킨스(₩{okins['curr']:,.0f}, {okins['ret_pct']:+.1f}%) · RAM(${ram['curr']:.2f}) · VRT(${vrt['curr']:.2f})"
+            f"💡 CRDO(${crdo['curr']:.2f}, {crdo['ret_pct']:+.1f}%) · VRT(${vrt['curr']:.2f}) · 오킨스(₩{okins['curr']:,.0f})"
         )
 
         inline_kb = {
             "inline_keyboard": [
-                [{"text": "📊 V10.2 3-Tab 웹 관제탑 (확정손익 포함)", "url": DASHBOARD_URL}]
+                [{"text": "📊 V10.3 3-Tab 웹 관제탑 (CRDO·VRT 반영)", "url": DASHBOARD_URL}]
             ]
         }
 
