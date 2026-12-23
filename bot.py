@@ -19,7 +19,7 @@ QUIET_NIGHT_MODE = True
 CACHE_BUST = datetime.datetime.now().strftime("%m%d%H%M")
 DASHBOARD_URL = f"https://{GITHUB_REPO.split('/')[0]}.github.io/{GITHUB_REPO.split('/')[1]}/?v={CACHE_BUST}" if '/' in GITHUB_REPO else f"https://nojae36.github.io/stock-briefing/?v={CACHE_BUST}"
 
-# [V10.4a 기본 포트폴리오] 7종목(8계좌) + 현금 319만 원 + 래리 윌리엄스 전략 엔진
+# [V10.4b 기본 포트폴리오] 7종목(8계좌) + 현금 319만 원 + 래리 윌리엄스 · CFTC COT 엔진
 PORTFOLIO = {
     "RAM": {"name": "RAM (DRAM 2X)", "symbol": "RAM", "avg_usd": 9.6499, "qty": 6518, "fallback_usd": 4.29},
     "VRT": {"name": "버티브홀딩스", "symbol": "VRT", "avg_usd": 212.9760, "qty": 25, "fallback_usd": 181.71},
@@ -66,6 +66,107 @@ SEASONAL_MAP = {
     11: {"badge": "🟢 11월 연말 랠리 시작", "tone": "POS", "short": "순풍", "desc": "연중 최강 계절성 구간 진입 · 추세 보유 유리"},
     12: {"badge": "🟢 12월 산타랠리 순풍", "tone": "POS", "short": "순풍", "desc": "연말 배당·윈도드레싱 순풍 · 28일 전 절세 마감"}
 }
+
+def get_default_cot_info():
+    return {
+        "ok": False,
+        "reportDate": "대기",
+        "cotIndex26w": 50.0,
+        "commNet": 0,
+        "commLong": 0,
+        "commShort": 0,
+        "commWowDelta": 0,
+        "nonCommNet": 0,
+        "openInterest": 0,
+        "weeksCount": 0,
+        "zone": "NEU",
+        "badge": "⚪ COT 조회 대기",
+        "shortBadge": "COT 대기",
+        "actionGuide": "CFTC 주간 보고서 수신 대기 중"
+    }
+
+def fetch_nasdaq_cot(worker_url=""):
+    # 1순위: Cloudflare Worker의 6시간 캐시(?mode=cot) 재사용
+    if worker_url:
+        try:
+            r = requests.get(f"{worker_url}?mode=cot&t={CACHE_BUST}", timeout=7)
+            if r.status_code == 200:
+                d = r.json()
+                if isinstance(d, dict) and d.get("ok"):
+                    return d
+        except Exception:
+            pass
+
+    # 2순위: CFTC 공식 무료 Open API 직접 조회
+    urls = [
+        "https://publicreporting.cftc.gov/resource/6dca-aqww.json?$where=cftc_contract_market_code='209742'&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=26",
+        "https://publicreporting.cftc.gov/resource/6dca-aqww.json?$where=upper(market_and_exchange_names)%20like%20'%25NASDAQ%20MINI%25'&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=26"
+    ]
+    for api_url in urls:
+        try:
+            resp = requests.get(api_url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=8)
+            if resp.status_code != 200:
+                continue
+            rows = resp.json()
+            if not isinstance(rows, list) or len(rows) < 2:
+                continue
+
+            parsed = []
+            for row in rows:
+                c_long = int(float(row.get("comm_positions_long_all") or 0))
+                c_short = int(float(row.get("comm_positions_short_all") or 0))
+                nc_long = int(float(row.get("noncomm_positions_long_all") or 0))
+                nc_short = int(float(row.get("noncomm_positions_short_all") or 0))
+                oi = int(float(row.get("open_interest_all") or 0))
+                r_date = str(row.get("report_date_as_yyyy_mm_dd") or "")[:10]
+                if r_date and (c_long > 0 or c_short > 0):
+                    parsed.append({
+                        "date": r_date, "commLong": c_long, "commShort": c_short,
+                        "commNet": c_long - c_short, "nonCommNet": nc_long - nc_short, "openInterest": oi
+                    })
+            if len(parsed) < 2:
+                continue
+
+            latest, prev = parsed[0], parsed[1]
+            nets = [x["commNet"] for x in parsed]
+            min_n, max_n = min(nets), max(nets)
+            cot_idx = round(((latest["commNet"] - min_n) / (max_n - min_n)) * 100.0, 1) if max_n > min_n else 50.0
+            wow = latest["commNet"] - prev["commNet"]
+
+            zone = "NEU"
+            badge = f"🟡 중립 ({cot_idx:.0f}%)"
+            short_badge = f"COT {cot_idx:.0f}% 중립"
+            guide = "실수요·기관 균형 구간 — 개별 종목 돌파·수급 타점 우선"
+            if cot_idx >= 80.0:
+                zone = "BULL"
+                badge = f"🟢 바닥 매집 ({cot_idx:.0f}%)"
+                short_badge = f"COT {cot_idx:.0f}% 매집"
+                guide = "Commercials 강력 매집 — 반도체·AI 보유 및 분할 진입 우호"
+            elif cot_idx <= 20.0:
+                zone = "BEAR"
+                badge = f"🔴 고점 분산 ({cot_idx:.0f}%)"
+                short_badge = f"COT {cot_idx:.0f}% 분산"
+                guide = "Commercials 매도 우위 — 현금 버퍼(15%) 확대 및 트레일링 스탑 타이트화"
+
+            return {
+                "ok": True,
+                "reportDate": latest["date"],
+                "cotIndex26w": cot_idx,
+                "commNet": latest["commNet"],
+                "commLong": latest["commLong"],
+                "commShort": latest["commShort"],
+                "commWowDelta": wow,
+                "nonCommNet": latest["nonCommNet"],
+                "openInterest": latest["openInterest"],
+                "weeksCount": len(parsed),
+                "zone": zone,
+                "badge": badge,
+                "shortBadge": short_badge,
+                "actionGuide": guide
+            }
+        except Exception:
+            continue
+    return get_default_cot_info()
 
 def get_larry_cycle_info(now_kst):
     year, month, day = now_kst.year, now_kst.month, now_kst.day
@@ -128,8 +229,8 @@ def sync_state_from_worker(worker_url):
         "sniperTargets": {"okinsTargetKrw": 15000, "okinsTrailPct": -5.0, "ygSellKrw": 10150, "kqTrimKrw": 5100, "ramReboundUsd": 5.50},
         "realizedTrades": DEFAULT_REALIZED_TRADES,
         "history": [
-            "12/23: V10.4a 래리 윌리엄스 엔진(%R·돌파·웁스·A/D·사이징·사이클) 적용",
-            "12/23: 버티브 12주($178.68) 추매 · CRDO 30주($97.90) 신규 편입"
+            "12/23: V10.4b CFTC 나스닥100 Commercials COT API 연동",
+            "12/23: V10.4a 래리 윌리엄스 엔진(%R·돌파·웁스·A/D·사이징·사이클) 적용"
         ]
     }
     if not worker_url:
@@ -224,6 +325,10 @@ def fmt_quant_kor(q):
 
 def fmt_p_val(val, is_us):
     return f"${val:.2f}" if is_us else f"₩{int(round(val)):,}"
+
+def fmt_signed_int(val):
+    n = int(round(val or 0))
+    return f"{n:+,}"
 
 def fetch_kr_investor_trend(code6):
     default_res = {"frgn": 0, "orgn": 0, "indv": 0, "smart_net": 0, "is_smart_inflow": False, "streak3d": False, "streak_type": "", "summary_text": "수급 집계 대기", "badge_text": "⚪ 수급대기"}
@@ -424,7 +529,6 @@ def fetch_peer_with_cmf(sym, name, is_kr, fallback):
         pass
     return {"name": name, "symbol": sym.split(".")[0], "price": curr, "price_str": (f"₩{curr:,.0f}" if is_kr else f"${curr:,.2f}"), "pct": pct, "ret10d": ret10d, "cmf20": cmf20}
 
-# [V10.4a 핵심] 기존 6개월 OHLCV에서 Williams %R, Williams A/D, 변동성 돌파, 웁스(Oops!), ATR14 동시 산출
 def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply=None):
     if isinstance(tickers, str):
         tickers = [tickers]
@@ -475,7 +579,6 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
             pct = ((curr - prev) / prev) * 100.0 if prev > 0 else 0.0
             ret10d = ((curr - closes_l[-11]) / closes_l[-11]) * 100.0 if n >= 11 and closes_l[-11] > 0 else pct
 
-            # 20일 CMF
             mfv_sum, vol_sum = 0.0, 0.0
             for i in range(max(0, n - 20), n):
                 hl = highs_l[i] - lows_l[i]
@@ -484,7 +587,6 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
                 vol_sum += vols_l[i]
             self_cmf20 = (mfv_sum / vol_sum) if vol_sum > 0 else 0.0
 
-            # RSI(14)
             if len(closes) >= 15:
                 delta = closes.diff()
                 gain = delta.clip(lower=0).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
@@ -494,13 +596,11 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
             else:
                 rsi = 50.0
 
-            # [래리 윌리엄스 1] Williams %R (10일)
             wr_len = min(10, n)
             hh10 = max(highs_l[n - wr_len:n])
             ll10 = min(lows_l[n - wr_len:n])
             will_r = ((hh10 - curr) / (hh10 - ll10)) * -100.0 if hh10 > ll10 else -50.0
 
-            # [래리 윌리엄스 2] Williams A/D & 5일 강세 다이버전스
             ad_line = [0.0]
             for i in range(1, n):
                 trh = max(highs_l[i], closes_l[i - 1])
@@ -516,7 +616,6 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
             ad_bull_div = (price_chg5 < 0 and ad_slope5 > 0)
             ad_trend_tag = "🔥A/D강세다이버전스" if ad_bull_div else ("🟢A/D매집" if ad_slope5 > 0 else "🔴A/D분산")
 
-            # [래리 윌리엄스 3] 변동성 돌파 & 웁스(Oops!) 패턴
             is_lev = (sym in ("RAM", "233740.KS"))
             vb_k = 0.6 if is_lev else 0.5
             today_open = opens_l[-1]
@@ -529,7 +628,6 @@ def get_quad_verified_metrics(tickers, rsi_cut=35.0, disp_cut=-9.0, extra_supply
             oops_gap_down = (n >= 2 and today_open < prev_low)
             oops_triggered = (oops_gap_down and curr > prev_low)
 
-            # [래리 윌리엄스 4] ATR(14)
             atr_vals = []
             for i in range(max(1, n - 14), n):
                 tr_v = max(highs_l[i] - lows_l[i], abs(highs_l[i] - closes_l[i - 1]), abs(lows_l[i] - closes_l[i - 1]))
@@ -639,7 +737,7 @@ def build_dday_section(now_kst):
             img_events.append({"dday": dday_str, "urgent": diff <= 7, "title": ev["title"], "date": ev["date"][5:]})
     return "".join(html_badges), img_events
 
-def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, cycle_info, semi_peers, stocks_info, img_events):
+def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, cycle_info, cot_info, semi_peers, stocks_info, img_events):
     reg_font_path, bold_font_path = ensure_korean_fonts()
     f_title = load_font(bold_font_path, 24)
     f_sub = load_font(reg_font_path, 15)
@@ -659,7 +757,7 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, cyc
     img = Image.new("RGB", (W, H), "#070b14")
     draw = ImageDraw.Draw(img)
 
-    draw.text((28, 20), "마스터 비주얼 관제탑 V10.4a (래리윌리엄스·7종목)", font=f_title, fill="#38bdf8")
+    draw.text((28, 20), "마스터 비주얼 관제탑 V10.4b (COT·래리윌리엄스·7종목)", font=f_title, fill="#38bdf8")
     draw.text((W - 28, 26), f"동기화: {now_str} | 환율 ₩{krw_p:,.1f}", font=f_sub, fill="#94a3b8", anchor="ra")
 
     pnl_col = "#4ade80" if kpi["total_pnl"] >= 0 else "#f87171"
@@ -688,11 +786,13 @@ def generate_dashboard_png(out_path, now_str, krw_p, kpi, tax_info, r_stats, cyc
         draw.text((sx0 + 190, sy0_box + 8), f"{sp['pct']:+.2f}%", font=f_card_r, fill=p_col, anchor="ra")
         draw.text((sx0 + 12, sy0_box + 30), sp["price_str"], font=f_card_b, fill="#f8fafc")
 
-    # 매크로 나침반 1줄 배너
+    # 매크로 나침반 + 실시간 CFTC COT 배너
     cy0 = 358
+    cot_zone = cot_info.get("zone", "NEU")
+    cot_col = "#4ade80" if cot_zone == "BULL" else ("#f87171" if cot_zone == "BEAR" else "#fbbf24")
     draw.rounded_rectangle([28, cy0, W - 28, cy0 + 36], radius=9, fill="#131c31", outline="#38bdf8", width=1)
-    draw.text((44, cy0 + 10), f"나침반: {cycle_info['decennialTag']}  |  {cycle_info['seasonBadge']}  |  {cycle_info['presTag']}", font=f_card_r, fill="#e2e8f0")
-    draw.text((W - 44, cy0 + 10), f"현금 버퍼: {kpi['cash_ratio']:.1f}%", font=f_card_r, fill=("#4ade80" if kpi["cash_ratio"] >= 10 else "#fbbf24"), anchor="ra")
+    draw.text((44, cy0 + 10), f"나침반: {cycle_info['decennialTag']} | {cycle_info['seasonBadge']}", font=f_card_r, fill="#e2e8f0")
+    draw.text((W - 44, cy0 + 10), f"나스닥 {cot_info['shortBadge']} ({cot_info['reportDate']})  |  현금 {kpi['cash_ratio']:.1f}%", font=f_card_r, fill=cot_col, anchor="ra")
 
     draw.text((28, 410), "보유 7종목 %R · A/D · 돌파/웁스 & 4중 검증 스위치", font=f_sec, fill="#38bdf8")
 
@@ -814,6 +914,7 @@ def main():
     worker_api_url = detect_cloudflare_worker_url()
     synced_state = sync_state_from_worker(worker_api_url)
     cycle_info = get_larry_cycle_info(now_kst)
+    cot_info = fetch_nasdaq_cot(worker_api_url)
     seasonal_grid_html = build_seasonal_grid_html(cycle_info["month"])
     dday_html, img_events = build_dday_section(now_kst)
 
@@ -902,6 +1003,11 @@ def main():
     need_cash_man = max(0, int(round((total_eval * 0.10 - rem_cash) / 10000)))
     cash_buf_msg = "🟢 권장 버퍼(10–15%) 충족 중" if cash_ratio >= 10.0 else f"⚠️ 10% 기준 +{need_cash_man:,}만 원 추가 확보 권장"
 
+    cot_idx = float(cot_info.get("cotIndex26w", 50.0))
+    cot_pos = int(max(3, min(97, round(cot_idx))))
+    cot_zone = cot_info.get("zone", "NEU")
+    cot_badge_cls = "cot-bull" if cot_zone == "BULL" else ("cot-bear" if cot_zone == "BEAR" else "cot-neu")
+
     semi_eval = ram["eval_krw"] + vrt["eval_krw"] + crdo["eval_krw"] + okins["eval_krw"]
     bio_eval = or1_h["eval_krw"] + or2_h["eval_krw"]
 
@@ -953,7 +1059,7 @@ def main():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>마스터 관제탑 V10.4a (래리 윌리엄스·7종목)</title>
+    <title>마스터 관제탑 V10.4b (COT·래리 윌리엄스)</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script id="v104-state-backup" type="application/json">{state_json_str}</script>
     <style>
@@ -974,7 +1080,10 @@ def main():
         .semi-top {{ display: flex; justify-content: space-between; font-size: 0.66rem; color: #cbd5e1; margin-bottom: 2px; }}
         .semi-val {{ font-size: 0.78rem; font-weight: 800; color: #f8fafc; }}
         .lw-compass {{ background: linear-gradient(90deg, #111c34, #0f172a); border: 1px solid #0284c7; border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.71rem; flex-wrap: wrap; }}
-        .lw-cot-tag {{ color: #94a3b8; font-size: 0.65rem; background: #0b1120; border: 1px solid #334155; border-radius: 4px; padding: 2px 6px; }}
+        .lw-cot-tag {{ font-size: 0.67rem; font-weight: 700; border-radius: 4px; padding: 2px 7px; border: 1px solid #334155; }}
+        .cot-bull {{ background: rgba(74, 222, 128, 0.16); color: #4ade80; border-color: rgba(74, 222, 128, 0.5); }}
+        .cot-bear {{ background: rgba(248, 113, 113, 0.16); color: #f87171; border-color: rgba(248, 113, 113, 0.5); }}
+        .cot-neu {{ background: rgba(251, 191, 36, 0.14); color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }}
         .q-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }}
         .q-tile {{ border-radius: 8px; padding: 7px 4px; text-align: center; border: 1px solid #1e293b; }}
         .q-buy {{ background: rgba(74, 222, 128, 0.15); border-color: #4ade80; }}
@@ -984,7 +1093,7 @@ def main():
         .q-score {{ font-size: 0.70rem; letter-spacing: -1px; margin: 2px 0; }}
         .q-st {{ font-size: 0.65rem; color: #cbd5e1; }}
         .tab-bar {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; position: sticky; top: 0; background: #070b14; padding: 6px 0 10px 0; z-index: 20; }}
-        .tab-btn {{ background: #111827; color: #94a3b8; border: 1px solid #1f2937; border-radius: 8px; padding: 9px 4px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }}
+        .tab-btn {{ background: #111827; color: #94a3b8; border: 1px solid #1f2937; border-radius: 8px; padding: 9px 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }}
         .tab-btn.active {{ background: #0284c7; color: #fff; border-color: #38bdf8; }}
         .tab-panel {{ display: none; }}
         .tab-panel.active {{ display: block; }}
@@ -996,6 +1105,8 @@ def main():
         .badge {{ background: #1e293b; color: #38bdf8; padding: 2px 5px; border-radius: 4px; font-size: 0.65rem; margin-left: 3px; border: 1px solid #334155; }}
         .real-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #0b1120; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; }}
         .real-cell {{ border: 1px solid #1e293b; border-radius: 6px; padding: 7px 4px; }}
+        .cot-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; text-align: center; }}
+        .cot-cell {{ background: #0b1120; border: 1px solid #1e293b; border-radius: 6px; padding: 6px 4px; font-size: 0.74rem; }}
         .buf-wrap {{ background: #0b1120; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }}
         .buf-hd {{ display: flex; justify-content: space-between; font-size: 0.72rem; margin-bottom: 5px; }}
         .buf-track {{ width: 100%; height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; }}
@@ -1020,9 +1131,10 @@ def main():
         .lw-on {{ color: #4ade80 !important; font-weight: 800; }}
         .tr-box {{ background: #142038; border: 1px solid #2dd4bf; border-left: 4px solid #2dd4bf; padding: 11px; border-radius: 8px; font-size: 0.79rem; }}
         .range-wrap {{ background: #0f172a; padding: 9px; border-radius: 8px; margin: 7px 0; }}
-        .range-labels {{ display: flex; justify-content: space-between; font-size: 0.73rem; margin-bottom: 6px; }}
+        .range-labels {{ display: flex; justify-content: space-between; font-size: 0.72rem; margin-bottom: 6px; }}
         .range-track {{ position: relative; height: 8px; background: #1e293b; border-radius: 4px; }}
         .range-fill {{ height: 100%; background: linear-gradient(90deg, #f87171, #38bdf8, #4ade80); border-radius: 4px; }}
+        .cot-track {{ position: relative; height: 9px; background: linear-gradient(90deg, #ef4444 0%, #ef4444 20%, #334155 20%, #334155 80%, #22c55e 80%, #22c55e 100%); border-radius: 4px; }}
         .range-dot {{ position: absolute; top: -4px; width: 15px; height: 15px; background: #fff; border: 3px solid #38bdf8; border-radius: 50%; transform: translateX(-50%); }}
         .sig-hd {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }}
         .bar-bg {{ width: 100%; height: 5px; background: #0f172a; border-radius: 3px; overflow: hidden; margin-bottom: 7px; }}
@@ -1050,7 +1162,7 @@ def main():
 </head>
 <body>
     <div class="top-hd">
-        <div class="top-title">🛡️ 마스터 관제탑 V10.4a (래리 윌리엄스)</div>
+        <div class="top-title">🛡️ 마스터 관제탑 V10.4b (COT·래리 윌리엄스)</div>
         <a href="dashboard_card.png" target="_blank" style="font-size:0.71rem;color:#2dd4bf;border:1px solid #2dd4bf;padding:3px 8px;border-radius:5px;">🖼️ 요약이미지</a>
     </div>
 
@@ -1084,20 +1196,20 @@ def main():
 
     <div class="semi-hd">
         <span>⚡ 글로벌 반도체 · HBM 4대 풍향계</span>
-        <span id="live-status-badge" style="color:#4ade80;">● V10.4a LIVE</span>
+        <span id="live-status-badge" style="color:#4ade80;">● V10.4b LIVE</span>
     </div>
     <div class="semi-grid">{semi_bar_html}</div>
 
     <div class="lw-compass">
         <span>🧭 <b>나침반:</b> <span id="lw-cycle-short">{cycle_info['shortLine']}</span></span>
-        <span class="lw-cot-tag">COT 연동: V10.4b 예정</span>
+        <span class="lw-cot-tag {cot_badge_cls}" id="lw-cot-badge">🏦 {cot_info['shortBadge']}</span>
     </div>
 
     <div class="q-grid">{quick_grid_html}</div>
 
     <div class="tab-bar">
         <button class="tab-btn active" onclick="switchTab('tab-signals', this)">🎯 타점 · 수급</button>
-        <button class="tab-btn" onclick="switchTab('tab-bio', this)">🧬 오름 · 사이클</button>
+        <button class="tab-btn" onclick="switchTab('tab-bio', this)">🧬 오름 · COT·사이클</button>
         <button class="tab-btn" onclick="switchTab('tab-holdings', this)">💼 보유 · 확정손익</button>
     </div>
 
@@ -1131,9 +1243,29 @@ def main():
 
     <div id="tab-bio" class="tab-panel">
         <div class="card">
-            <h2>📅 2026–2027 핵심 일정 D-Day 트래커</h2>
-            {dday_html}
+            <h2>🏦 CFTC 나스닥100 Commercials COT (26주)</h2>
+            <div class="sig-hd">
+                <div><b id="cot-badge-main">{cot_info['badge']}</b></div>
+                <div class="sub" id="cot-date">기준일: {cot_info['reportDate']}</div>
+            </div>
+            <div class="range-wrap">
+                <div class="range-labels">
+                    <span class="neg">🔴 분산 (0–20%)</span>
+                    <span style="color:#f8fafc;font-weight:bold;" id="cot-idx-txt">{cot_idx:.1f}%</span>
+                    <span class="pos">🟢 매집 (80–100%)</span>
+                </div>
+                <div class="cot-track">
+                    <div class="range-dot" id="cot-dot" style="left:{cot_pos}%;"></div>
+                </div>
+            </div>
+            <div class="cot-grid">
+                <div class="cot-cell"><span class="sub">상업적 순포지션</span><br><b id="cot-comm-net">{fmt_signed_int(cot_info['commNet'])}</b></div>
+                <div class="cot-cell"><span class="sub">전주 대비</span><br><b id="cot-comm-wow" class="{cls_fn(cot_info['commWowDelta'])}">{fmt_signed_int(cot_info['commWowDelta'])}</b></div>
+                <div class="cot-cell"><span class="sub">투기세력 순포지션</span><br><b id="cot-noncomm-net">{fmt_signed_int(cot_info['nonCommNet'])}</b></div>
+            </div>
+            <div class="sub" id="cot-guide">💡 {cot_info['actionGuide']}</div>
         </div>
+
         <div class="card">
             <h2>📆 10년·4년 사이클 & 월별 계절성 윈도우</h2>
             <div class="cyc-box">
@@ -1146,8 +1278,13 @@ def main():
                 <div class="sub" style="margin-top:3px;" id="cyc-sn-desc">{cycle_info['seasonDesc']}</div>
                 <div class="sn-grid">{seasonal_grid_html}</div>
             </div>
-            <div class="sub">※ CFTC 나스닥100 Commercials(COT) 주간 지수는 2단계(V10.4b)에서 무료 API로 연결됩니다.</div>
         </div>
+
+        <div class="card">
+            <h2>📅 2026–2027 핵심 일정 D-Day 트래커</h2>
+            {dday_html}
+        </div>
+
         <div class="card">
             <h2>🧬 오름테라퓨틱 0초 레이더 (미국 임상 DB & 공시 AI 판독)</h2>
             <div class="bio-sub-hd"><span>🔬 ClinicalTrials.gov 실시간 파이프라인</span><span class="sub" id="bio-ct-sync">LIVE 연동</span></div>
@@ -1218,6 +1355,10 @@ def main():
         function fmtMan(v) {{
             const m = Math.round((v || 0) / 10000);
             return (m >= 0 ? "+" : "") + m.toLocaleString() + "만";
+        }}
+        function fmtSigned(v) {{
+            const n = Math.round(v || 0);
+            return (n >= 0 ? "+" : "") + n.toLocaleString();
         }}
         function fmtP(v, isUs) {{
             const n = Number(v || 0);
@@ -1307,12 +1448,30 @@ def main():
             }}
         }}
 
+        function renderCotLive(cot) {{
+            if (!cot || !cot.ok) return;
+            const zCls = cot.zone === "BULL" ? "cot-bull" : (cot.zone === "BEAR" ? "cot-bear" : "cot-neu");
+            const bEl = document.getElementById("lw-cot-badge");
+            if (bEl) {{ bEl.textContent = "🏦 " + cot.shortBadge; bEl.className = "lw-cot-tag " + zCls; }}
+            setTxt("cot-badge-main", cot.badge);
+            setTxt("cot-date", "기준일: " + cot.reportDate);
+            const idxVal = Number(cot.cotIndex26w || 50);
+            setTxt("cot-idx-txt", idxVal.toFixed(1) + "%");
+            const dotEl = document.getElementById("cot-dot");
+            if (dotEl) dotEl.style.left = Math.max(3, Math.min(97, Math.round(idxVal))) + "%";
+            setTxt("cot-comm-net", fmtSigned(cot.commNet));
+            const wowEl = document.getElementById("cot-comm-wow");
+            if (wowEl) {{ wowEl.textContent = fmtSigned(cot.commWowDelta); wowEl.className = cot.commWowDelta >= 0 ? "pos" : "neg"; }}
+            setTxt("cot-noncomm-net", fmtSigned(cot.nonCommNet));
+            setTxt("cot-guide", "💡 " + cot.actionGuide);
+        }}
+
         async function fetchLiveDashboard() {{
             if (!WORKER_API_URL) return;
             const btn = document.getElementById("btn-live-refresh");
             const badge = document.getElementById("live-status-badge");
             if (btn) btn.textContent = "⏳ 수신 중...";
-            if (badge) badge.textContent = "⏳ V10.4a 실시간 동기화 중...";
+            if (badge) badge.textContent = "⏳ V10.4b 실시간 동기화 중...";
 
             try {{
                 const res = await fetch(WORKER_API_URL + "?mode=live&t=" + Date.now());
@@ -1346,6 +1505,8 @@ def main():
                     setTxt("cyc-sn-desc", d.cycleInfo.seasonDesc);
                 }}
 
+                if (d.cotInfo) renderCotLive(d.cotInfo);
+
                 if (d.state && d.realizedStats) {{
                     renderRealizedLive(d.state.realizedTrades, d.realizedStats);
                 }}
@@ -1371,7 +1532,7 @@ def main():
                 updateSigCardDOM("okins", s.okins, `<span class="sub">₩${{Math.round(s.okins.price).toLocaleString()}} (${{(s.okins.pct>=0?'+':'') + s.okins.pct.toFixed(2)}}%)</span>`, `<span class="${{s.okins.retPct>=0?'pos':'neg'}}">${{(s.okins.retPct>=0?'+':'') + s.okins.retPct.toFixed(2)}}%</span>`, false);
                 updateSigCardDOM("ram", s.ram, `<span class="badge">${{s.ram.session}}</span> <span class="sub">$${{s.ram.price.toFixed(2)}} (${{(s.ram.pct>=0?'+':'') + s.ram.pct.toFixed(2)}}%)</span>`, `<span class="${{s.ram.retPct>=0?'pos':'neg'}}">${{s.ram.retPct.toFixed(1)}}%</span>`, true);
                 updateSigCardDOM("vrt", s.vrt, `<span class="badge">${{s.vrt.session}}</span> <span class="sub">$${{s.vrt.price.toFixed(2)}} (${{(s.vrt.pct>=0?'+':'') + s.vrt.pct.toFixed(2)}}%)</span>`, `<span class="${{s.vrt.retPct>=0?'pos':'neg'}}">${{s.vrt.retPct.toFixed(1)}}%</span>`, true);
-                updateSigCardDOM("crdo", s.crdo, `<span class="badge">${{s.crdo.session}}</span> <span class="sub">$${{s.crdo.price.toFixed(2)}} (${{(s.crdo.pct>=0?'+':'') + s.crdo.pct.toFixed(2)}}%)</span>`, `<span class="${{s.crdo.retPct>=0?'pos':'neg'}}">${{(s.crdo.retPct>=0?'+':'') + s.crdo.retPct.toFixed(1)}}%</span>`, true);
+                updateSigCardDOM("crdo", s.crdo, `<span class="badge">${{s.crdo.session}}</span> <span class="sub">$${{s.crdo.price.toFixed(2)}} (${{(s.crdo.pct>=0?'+':'') + s.crdo.pct.toFixed(2)}}%)</span>`, `<span class="${{s.crdo.retPct>=0?'pos':'neg'}}">${{s.crdo.retPct.toFixed(1)}}%</span>`, true);
                 updateSigCardDOM("kq", s.kq, `<span class="sub">₩${{Math.round(s.kq.price).toLocaleString()}} (${{(s.kq.pct>=0?'+':'') + s.kq.pct.toFixed(2)}}%)</span>`, `<span class="${{s.kq.retPct>=0?'pos':'neg'}}">${{s.kq.retPct.toFixed(1)}}%</span>`, false);
                 updateSigCardDOM("yg", s.yg, `<span class="sub">₩${{Math.round(s.yg.price).toLocaleString()}} (${{(s.yg.pct>=0?'+':'') + s.yg.pct.toFixed(2)}}%)</span>`, `<span class="${{s.yg.retPct>=0?'pos':'neg'}}">${{s.yg.retPct.toFixed(1)}}%</span>`, false);
                 updateSigCardDOM("or1", s.or1, `<span class="sub">₩${{Math.round(s.or1.price).toLocaleString()}} (${{(s.or1.pct>=0?'+':'') + s.or1.pct.toFixed(2)}}%)</span>`, `<span class="${{s.or2.retPct>=0?'pos':'neg'}}">${{s.or2.retPct.toFixed(1)}}%</span>`, false);
@@ -1398,7 +1559,7 @@ def main():
                     Math.round(d.kpi.remCashKrw / 10000)
                 ];
                 pfChart.update();
-                if (badge) badge.textContent = "🟢 V10.4a LIVE 동기화 완료";
+                if (badge) badge.textContent = "🟢 V10.4b LIVE 동기화 완료";
             }} catch (e) {{
                 if (badge) badge.textContent = "⚪ 스냅샷 표시 중";
             }} finally {{
@@ -1429,7 +1590,7 @@ def main():
 
     img_path = "dashboard_card.png"
     try:
-        generate_dashboard_png(img_path, now_str, krw_p, kpi, tax_info, r_stats, cycle_info, semi_peers, stocks_info, img_events)
+        generate_dashboard_png(img_path, now_str, krw_p, kpi, tax_info, r_stats, cycle_info, cot_info, semi_peers, stocks_info, img_events)
     except Exception as e:
         print("PNG generation error:", e)
 
@@ -1452,17 +1613,17 @@ def main():
         semi_tg_str = " | ".join([f"<b>{sp['name']}</b> {sp['pct']:+.1f}%" for sp in semi_peers])
         header_prefix = "🚨 <b>[긴급 돌파·웁스·수급 포착!]</b>\n" if (any_buy_alert and not is_scheduled_slot and not is_manual_run) else ""
         caption_msg = (
-            f"{header_prefix}🛡️ <b>[V10.4a 래리 윌리엄스 마스터 브리핑]</b>\n"
+            f"{header_prefix}🛡️ <b>[V10.4b COT·래리 윌리엄스 마스터 브리핑]</b>\n"
             f"⏰ {now_str} | 환율 ₩{krw_p:,.1f}\n"
             f"🧭 {cycle_info['shortLine']}\n"
+            f"🏦 나스닥 COT: <b>{cot_info['badge']}</b> ({cot_info['reportDate']})\n"
             f"💰 총자산: <b>{total_eval//10000:,}만</b> (현금 {rem_cash//10000:,}만 · {cash_ratio:.1f}%)\n"
-            f"📜 확정: <b>{r_stats['net_pnl']//10000:+,}만</b> (승률 {r_stats['win_rate']}%·손익비 {r_stats['payoff_ratio']:.2f}) | 비과세 <b>{rem_free//10000:,}만</b>\n"
             f"⚡ 반도체: {semi_tg_str}"
         )
 
         inline_kb = {
             "inline_keyboard": [
-                [{"text": "📊 V10.4a 3-Tab 웹 관제탑 열기", "url": DASHBOARD_URL}]
+                [{"text": "📊 V10.4b 3-Tab 웹 관제탑 (COT 반영)", "url": DASHBOARD_URL}]
             ]
         }
 
