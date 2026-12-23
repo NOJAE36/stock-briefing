@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🛡️ V10.4b 핵심 운영 지침서</title>
+  <style>
+    /* =========================================
+       디자인 토큰 & 기본 리셋 (V10.4b 다크 테마)
+       ========================================= */
+    :root {
+      --bg-main: #070b14;
+      --bg-card: #111827;
+      --bg-sub: #0f172a;
+      --bg-elevated: #161f33;
+      --border: #1f2937;
+      --border-light: #334155;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #38bdf8;
+      --accent-blue-dark: #0284c7;
+      --accent-green: #4ade80;
+      --accent-red: #f87171;
+      --accent-amber: #fbbf24;
+      --accent-purple: #c084fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 12px 40px 12px;
+    }
+
+    /* =========================================
+       상단 헤더 & 고정 4-Tab 네비게이션
+       ========================================= */
+    .header {
+      margin-bottom: 10px;
+    }
+
+    .header-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      letter-spacing: -0.3px;
+      margin: 0 0 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, #131c31, #0f172a);
+      border: 1px solid var(--border-light);
+      color: #cbd5e1;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tab-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: rgba(7, 11, 20, 0.94);
+      backdrop-filter: blur(8px);
+      padding: 8px 0 10px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      background: var(--bg-card);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.80rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 4px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-blue-dark);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================
+       공통 카드 & 타이포그래피
+       ========================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      margin: 0;
+    }
+
+    .btn-ghost {
+      background: var(--bg-sub);
+      color: var(--text-sub);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 34px;
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.96);
+    }
+
+    .c-blue { color: var(--accent-blue); font-weight: 700; }
+    .c-green { color: var(--accent-green); font-weight: 700; }
+    .c-red { color: var(--accent-red); font-weight: 700; }
+    .c-amber { color: var(--accent-amber); font-weight: 700; }
+    .c-purple { color: var(--accent-purple); font-weight: 700; }
+
+    .code-inline {
+      background: #0b1120;
+      border: 1px solid var(--border-light);
+      color: var(--accent-blue);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* =========================================
+       탭 1: 체크리스트 & 타임라인
+       ========================================= */
+    .check-status {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-blue);
+    }
+
+    .check-status.done {
+      background: rgba(74, 222, 128, 0.18);
+      color: var(--accent-green);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid #26334d;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .check-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .check-item.checked {
+      background: rgba(74, 222, 128, 0.08);
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      margin: 1px 0 0 0;
+      accent-color: var(--accent-green);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .check-text {
+      font-size: 0.84rem;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .check-item.checked .check-text {
+      color: #cbd5e1;
+      text-decoration: line-through;
+      text-decoration-color: rgba(74, 222, 128, 0.6);
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tl-item {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .tl-item.tl-green { border-left-color: var(--accent-green); }
+    .tl-item.tl-amber { border-left-color: var(--accent-amber); }
+    .tl-item.tl-purple { border-left-color: var(--accent-purple); }
+
+    .tl-time {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-amber);
+      margin-bottom: 3px;
+    }
+
+    .tl-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .tl-desc {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    /* =========================================
+       탭 2: 원터치 명령어 조립기 & 복사 리스트
+       ========================================= */
+    .builder-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin: 0 0 6px 0;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip-btn {
+      min-height: 40px;
+      background: var(--bg-sub);
+      color: #cbd5e1;
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      font-size: 0.80rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .chip-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+
+    .chip-btn.active-buy {
+      background: rgba(74, 222, 128, 0.18);
+      color: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .chip-btn.active-sell {
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--accent-red);
+      border-color: var(--accent-red);
+    }
+
+    .chip-btn.active-amber {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .ticker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .input-row.single {
+      grid-template-columns: 1fr;
+    }
+
+    .field-box label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .field-input {
+      width: 100%;
+      min-height: 44px;
+      background: #0b1120;
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .preview-wrap {
+      background: #0b1120;
+      border: 1px dashed var(--accent-blue);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .preview-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--accent-green);
+      word-break: break-all;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      background: var(--accent-blue-dark);
+      color: #ffffff;
+      border: 1px solid var(--accent-blue);
+      border-radius: 10px;
+      font-size: 0.90rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cmd-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid #26334d;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .cmd-info {
+      min-width: 0;
+    }
+
+    .cmd-str {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      margin-bottom: 2px;
+      word-break: break-all;
+    }
+
+    .cmd-desc {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+
+    .btn-copy-sm {
+      min-width: 58px;
+      min-height: 38px;
+      background: var(--bg-sub);
+      color: #e2e8f0;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-copy-sm:active {
+      background: var(--accent-blue-dark);
+      border-color: var(--accent-blue);
+    }
+
+    /* =========================================
+       탭 3: 시그널 & 가드레일 카드
+       ========================================= */
+    .sig-group {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .sig-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .tag-red { background: rgba(248, 113, 113, 0.16); color: var(--accent-red); border: 1px solid rgba(248, 113, 113, 0.45); }
+    .tag-green { background: rgba(74, 222, 128, 0.16); color: var(--accent-green); border: 1px solid rgba(74, 222, 128, 0.45); }
+    .tag-amber { background: rgba(251, 191, 36, 0.16); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .tag-blue { background: rgba(56, 189, 248, 0.16); color: var(--accent-blue); border: 1px solid rgba(56, 189, 248, 0.45); }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.81rem;
+      color: #e2e8f0;
+    }
+
+    .bullet-list li {
+      margin-bottom: 6px;
+    }
+
+    .bullet-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .cot-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .cot-box {
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.73rem;
+    }
+
+    .cot-bull { background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.4); }
+    .cot-neu { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .cot-bear { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.4); }
+
+    /* =========================================
+       탭 4: 3-Tab 구조, 백업, 홈화면 추가
+       ========================================= */
+    .struct-box {
+      background: var(--bg-elevated);
+      border: 1px solid #26334d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.80rem;
+    }
+
+    .struct-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .struct-hd {
+      font-weight: 800;
+      color: var(--accent-blue);
+      margin-bottom: 4px;
+      font-size: 0.83rem;
+    }
+
+    .os-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .os-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.80rem;
+    }
+
+    .os-title {
+      font-weight: 800;
+      color: var(--accent-amber);
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+    }
+
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+    }
+
+    .step-list li {
+      margin-bottom: 4px;
+    }
+
+    /* =========================================
+       토스트 알림 (alert() 대체)
+       ========================================= */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: var(--accent-green);
+      border: 1px solid var(--accent-green);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 상단 헤더 -->
+    <header class="header">
+      <h1 class="header-title">🛡️ V10.4b 핵심 운영 지침서</h1>
+      <div class="sub-badge">7종목·8계좌 · 래리 윌리엄스 · CFTC COT</div>
+    </header>
+
+    <!-- 상단 고정 4개 탭 버튼 -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('tab-routine', this)" role="tab">⏰ 루틴</button>
+      <button class="tab-btn" onclick="switchTab('tab-cmd', this)" role="tab">⌨️ 명령어</button>
+      <button class="tab-btn" onclick="switchTab('tab-signal', this)" role="tab">🚦 시그널</button>
+      <button class="tab-btn" onclick="switchTab('tab-3tab', this)" role="tab">📱 3-Tab</button>
+    </nav>
+
+    <!-- =========================================
+         탭 1: [⏰ 루틴]
+         ========================================= -->
+    <section id="tab-routine" class="tab-panel active">
+      <!-- 1) 매매 직전 3초 자가 점검 체크리스트 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">✅ 매매 직전 3초 자가 점검</h2>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="check-progress" class="check-status">0 / 3</span>
+            <button class="btn-ghost" onclick="resetChecklist()">초기화</button>
+          </div>
+        </div>
+
+        <label class="check-item" id="chk-row-0">
+          <input type="checkbox" id="chk-0" onchange="toggleCheck(0)">
+          <span class="check-text">
+            <span class="code-inline">/타점</span>에서 <span class="c-green">MACD(C3)·실수급(C4)</span> 전환 확인
+            <br><span style="font-size:0.75rem; color:var(--accent-red);">※ 손실 -10%↑ 구간 물타기 금지 원칙</span>
+          </span>
+        </label>
+
+        <label class="check-item" id="chk-row-1">
+          <input type="checkbox" id="chk-1" onchange="toggleCheck(1)">
+          <span class="check-text">
+            <span class="code-inline">/사이징 종목명 손절가</span>로 총자산 <span class="c-amber">1.5% 손실 한도</span> 수량 확인
+          </span>
+        </label>
+
+        <label class="check-item" id="chk-row-2">
+          <input type="checkbox" id="chk-2" onchange="toggleCheck(2)">
+          <span class="check-text">
+            CFTC 나스닥 COT 구간(<span class="c-green">80% 매집</span> / <span class="c-red">20% 분산</span>) 및 <span class="c-blue">현금 버퍼(10–15%)</span> 점검
+          </span>
+        </label>
+      </div>
+
+      <!-- 2) 일일·주간 실전 운영 타임라인 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📅 일일 · 주간 실전 운영 타임라인</h2>
+        </div>
+
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-time">🌅 평일 08:35 (자동 수신)</div>
+            <div class="tl-title">출근길 시초가 브리핑</div>
+            <div class="tl-desc">미주 3종(RAM·VRT·CRDO) 마감 흐름, 코스닥레버 예상 시초가, 당일 <b>변동성 돌파가 · 웁스선</b> 확인</div>
+          </div>
+
+          <div class="tl-item tl-green">
+            <div class="tl-time">📡 장중 상시 (5분 주기)</div>
+            <div class="tl-title">5분 스나이퍼 &amp; 오름 바이오 레이더 자동 감시</div>
+            <div class="tl-desc">알림 수신 시에만 기계적 대응 (동일 조건 3시간 중복 방지)</div>
+          </div>
+
+          <div class="tl-item tl-amber">
+            <div class="tl-time">⚖️ 매매 직전 (필수)</div>
+            <div class="tl-title">타점 및 리스크 수량 최종 검증</div>
+            <div class="tl-desc"><span class="code-inline">/타점</span> 및 <span class="code-inline">/사이징 종목명 손절가</span> 확인 후 주문</div>
+          </div>
+
+          <div class="tl-item tl-green">
+            <div class="tl-time">✍️ 체결 직후 (즉시 기록)</div>
+            <div class="tl-title">무코드 장부 동기화</div>
+            <div class="tl-desc"><span class="code-inline">/매수</span> 또는 <span class="code-inline">/매도</span> 입력 ➔ 잔고·평단·현금·확정손익·비과세 한도 자동 반영</div>
+          </div>
+
+          <div class="tl-item">
+            <div class="tl-time">🖼️ 오전 · 밤 정기</div>
+            <div class="tl-title">요약 이미지 &amp; 웹 관제탑 점검</div>
+            <div class="tl-desc">GitHub PNG 요약 카드 + 3-Tab 웹 관제탑으로 총자산·손익비·현금 버퍼 확인</div>
+          </div>
+
+          <div class="tl-item tl-purple">
+            <div class="tl-time">🏦 주말 (토요일)</div>
+            <div class="tl-title">주간 CFTC COT 전략 점검</div>
+            <div class="tl-desc"><span class="code-inline">/COT</span>로 나스닥100 Commercials 26주 지수 확인 후 차주 공격/방어 비중 조절</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================
+         탭 2: [⌨️ 명령어]
+         ========================================= -->
+    <section id="tab-cmd" class="tab-panel">
+      <!-- 1) 원터치 명령어 조립기 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">⚡ 원터치 명령어 조립기</h2>
+          <button class="btn-ghost" onclick="resetBuilder()">입력 비우기</button>
+        </div>
+
+        <div class="builder-label">1. 동작 선택</div>
+        <div class="action-grid" id="action-group">
+          <button class="chip-btn active-buy" data-act="/매수" onclick="selectAction('/매수', this)">/매수</button>
+          <button class="chip-btn" data-act="/매도" onclick="selectAction('/매도', this)">/매도</button>
+          <button class="chip-btn" data-act="/사이징" onclick="selectAction('/사이징', this)">/사이징</button>
+          <button class="chip-btn" data-act="/현금" onclick="selectAction('/현금', this)">/현금</button>
+        </div>
+
+        <div id="ticker-section">
+          <div class="builder-label">2. 종목 선택</div>
+          <div class="ticker-grid" id="ticker-group">
+            <button class="chip-btn active" onclick="selectTicker('RAM', this)">RAM</button>
+            <button class="chip-btn" onclick="selectTicker('버티브', this)">버티브</button>
+            <button class="chip-btn" onclick="selectTicker('CRDO', this)">CRDO</button>
+            <button class="chip-btn" onclick="selectTicker('코스닥', this)">코스닥</button>
+            <button class="chip-btn" onclick="selectTicker('오킨스', this)">오킨스</button>
+            <button class="chip-btn" onclick="selectTicker('와이지원', this)">와이지원</button>
+            <button class="chip-btn" onclick="selectTicker('오름1', this)">오름1</button>
+            <button class="chip-btn" onclick="selectTicker('오름2', this)">오름2</button>
+          </div>
+        </div>
+
+        <div class="input-row" id="input-row">
+          <div class="field-box">
+            <label id="lbl-price" for="inp-price">단가 (원 또는 $)</label>
+            <input id="inp-price" class="field-input" type="text" inputmode="decimal" placeholder="예: 95.5" oninput="updatePreview()">
+          </div>
+          <div class="field-box" id="qty-box">
+            <label for="inp-qty">수량 (주)</label>
+            <input id="inp-qty" class="field-input" type="text" inputmode="numeric" placeholder="예: 10" oninput="updatePreview()">
+          </div>
+        </div>
+
+        <div class="preview-wrap">
+          <div style="font-size:0.70rem; color:var(--text-sub); margin-bottom:4px;">생성된 텔레그램 명령어</div>
+          <div class="preview-code" id="cmd-preview">/매수 RAM</div>
+        </div>
+
+        <button class="btn-primary" onclick="copyBuiltCommand()">📋 복사하기</button>
+      </div>
+
+      <!-- 2) 자주 쓰는 명령어 원터치 복사 카드 목록 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📋 자주 쓰는 명령어 원터치 복사</h2>
+        </div>
+
+        <div class="cmd-list" id="quick-cmd-list">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================
+         탭 3: [🚦 시그널]
+         ========================================= -->
+    <section id="tab-signal" class="tab-panel">
+      <!-- 1) 5분 스나이퍼 자동 경보 기준 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">🎯 5분 스나이퍼 자동 경보 기준</h2>
+        </div>
+
+        <div class="sig-group">
+          <span class="tag-pill tag-red">💰 현금 확보 (매도 · 익절 경보)</span>
+          <ul class="bullet-list">
+            <li><b>오킨스전자:</b> <span class="c-green">₩15,000 돌파</span> 또는 고점 대비 <span class="c-red">-5% 트레일링 스탑</span> 터치</li>
+            <li><b>와이지-원:</b> 반등 매도선 <span class="c-amber">₩10,150 돌파</span> (전량 매도 시 현금 확보)</li>
+            <li><b>코스닥레버:</b> <span class="c-amber">₩5,100 돌파</span> 또는 <span class="c-red">RSI 72 · %R -10↑</span> 단기 과열</li>
+          </ul>
+        </div>
+
+        <div class="sig-group">
+          <span class="tag-pill tag-green">⚡ 단기 모멘텀 · 반전 경보</span>
+          <ul class="bullet-list">
+            <li><b>⚡ 변동성 돌파:</b> 당일 시가 + 전일 변동폭 × <span class="c-blue">k</span> (일반 <b>0.5</b> / 레버리지 RAM·코스닥 <b>0.6</b>) 돌파 + <span class="c-green">거래량 1.1배↑</span></li>
+            <li><b>↩️ 웁스(Oops!) 반전:</b> 전일 저가 아래 갭하락 출발 후 장중 <span class="c-green">전일 저가 재돌파</span></li>
+            <li><b>💎 4중 검증 진바닥 (4/4 점등):</b> 과매도(RSI·이격·<b>%R≤-80</b>) + 지지선(%B≤0.18 또는 60일선) + <b>MACD↑</b> + <b>실수급</b>(외인·기관 / CMF / A·D 다이버전스)</li>
+          </ul>
+        </div>
+
+        <div class="sig-group">
+          <span class="tag-pill tag-blue">🇺🇸 미국장 시간외 · 체크선 경보</span>
+          <ul class="bullet-list">
+            <li><b>RAM · 버티브(VRT) · CRDO:</b> 프리장·애프터장 본장 대비 <span class="c-amber">±5%↑ 급변동</span> 즉시 알림</li>
+            <li><b>RAM 반등 체크선:</b> <span class="c-green">$5.50 돌파</span> 시 알림</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 2) 매크로 & 자금관리 가드레일 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">🛡️ 매크로 &amp; 자금관리 가드레일</h2>
+        </div>
+
+        <div class="sig-group">
+          <span class="tag-pill tag-amber">🏦 CFTC 나스닥100 Commercials COT (26주)</span>
+          <div class="cot-bar">
+            <div class="cot-box cot-bull">
+              <div class="c-green">80%↑</div>
+              <div>🟢 바닥 매집</div>
+              <div style="font-size:0.68rem; color:var(--text-sub); margin-top:2px;">반도체·AI 우호</div>
+            </div>
+            <div class="cot-box cot-neu">
+              <div class="c-amber">20~80%</div>
+              <div>🟡 중립 균형</div>
+              <div style="font-size:0.68rem; color:var(--text-sub); margin-top:2px;">개별 타점 우선</div>
+            </div>
+            <div class="cot-box cot-bear">
+              <div class="c-red">20%↓</div>
+              <div>🔴 고점 분산</div>
+              <div style="font-size:0.68rem; color:var(--text-sub); margin-top:2px;">현금 15%·스탑↑</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sig-group">
+          <span class="tag-pill tag-red">🚨 1973 물타기 방지 원칙</span>
+          <ul class="bullet-list">
+            <li>기존 평단 대비 <span class="c-red">-10%↑ 손실 구간</span>이면서 <b>MACD(C3)</b>와 <b>실수급(C4)</b>이 모두 미전환 상태일 때는 추가 매수(물타기) 보류</li>
+          </ul>
+        </div>
+
+        <div class="sig-group">
+          <span class="tag-pill tag-blue">📆 2027 '7의 해' 현금 버퍼</span>
+          <ul class="bullet-list">
+            <li>역사적 변동성·변곡 구간에 대비해 <span class="c-green">권장 현금 비중 10~15%</span>를 단계적으로 확보·유지</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================
+         탭 4: [📱 3-Tab]
+         ========================================= -->
+    <section id="tab-3tab" class="tab-panel">
+      <!-- 1) 웹 관제탑 화면 구조 요약 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">🖥️ V10.4b 웹 관제탑 화면 구조</h2>
+        </div>
+
+        <div class="struct-box">
+          <div class="struct-hd">📌 상단 고정 영역 (항상 표시 · 60초 자동 갱신)</div>
+          <div>KPI 4칸(총자산·미실현손익·확정손익/손익비·해외 비과세 한도) · 글로벌 반도체 4대 풍향계 · <b>매크로 나침반(사이클·계절성·COT 배지)</b> · 4×2 퀵 신호등 그리드</div>
+        </div>
+
+        <div class="struct-box">
+          <div class="struct-hd">🎯 탭 1: 타점 · 수급</div>
+          <div>오킨스전자 수익보존 트레일링 스탑 게이지 + 7종목 5열 지표(RSI·%R·이격·%B·거래량), A/D 추세 배지, 돌파가·웁스선 스트립</div>
+        </div>
+
+        <div class="struct-box">
+          <div class="struct-hd">🧬 탭 2: 오름 · COT · 사이클</div>
+          <div>CFTC 26주 COT 게이지 · 10년/4년 사이클 &amp; 12개월 계절성 히트맵 · D-Day 일정 · 오름테라퓨틱 미국 임상(ClinicalTrials.gov) 및 공시 AI 판독</div>
+        </div>
+
+        <div class="struct-box">
+          <div class="struct-hd">💼 탭 3: 보유 · 확정손익</div>
+          <div>국내/해외 확정손익·승률·평균 손익비(Payoff)·현금 버퍼 게이지(10–15%) · 종목별 매도 기록 · 8계좌 상세 평가 &amp; 도넛 차트 · 최근 48시간 속보</div>
+        </div>
+      </div>
+
+      <!-- 2) 장부 백업 · 복구 팁 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">💾 장부 백업 및 영구 보존 팁</h2>
+        </div>
+        <ul class="bullet-list">
+          <li><b>자동 백업 복구:</b> 텔레그램으로 매매·현금을 수정한 날 GitHub Actions(정기 또는 수동 <span class="code-inline">Run workflow</span>)가 실행되면 <span class="code-inline">index.html</span>에 최신 장부가 자동 백업되어 캐시 만료 시 복구됩니다.</li>
+          <li><b>100% 영구 보존 (권장):</b> Cloudflare Worker 대시보드 ➔ <b>Settings ➔ Bindings</b>에서 무료 KV 네임스페이스를 변수명 <span class="code-inline">STATE_KV</span>로 연결해 두면 재배포 시에도 장부가 영구 유지됩니다.</li>
+        </ul>
+      </div>
+
+      <!-- 3) 폰 홈 화면에 앱처럼 추가하는 방법 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📲 폰 홈 화면에 앱처럼 추가하기</h2>
+        </div>
+
+        <div class="os-grid">
+          <div class="os-card">
+            <div class="os-title">🍎 아이폰 (iOS Safari)</div>
+            <ol class="step-list">
+              <li>Safari 브라우저에서 지침서(또는 웹 관제탑) 페이지 열기</li>
+              <li>하단 중앙 <b>공유 버튼 (□↑)</b> 터치</li>
+              <li>메뉴를 내려 <b>[홈 화면에 추가]</b> 선택 ➔ 우측 상단 <b>[추가]</b></li>
+            </ol>
+          </div>
+
+          <div class="os-card">
+            <div class="os-title">🤖 안드로이드 (Chrome)</div>
+            <ol class="step-list">
+              <li>Chrome 브라우저에서 지침서(또는 웹 관제탑) 페이지 열기</li>
+              <li>우측 상단 <b>메뉴 버튼 (⋮)</b> 터치</li>
+              <li><b>[홈 화면에 추가]</b> 선택 ➔ <b>[추가]</b> 클릭</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 복사/알림 토스트 -->
+  <div id="toast" class="toast" role="status" aria-live="polite">복사 완료!</div>
+
+  <script>
+    /* =========================================
+       1. 탭 전환 로직
+       ========================================= */
+    function switchTab(panelId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(function (el) {
+        el.classList.remove('active');
+      });
+      document.querySelectorAll('.tab-btn').forEach(function (el) {
+        el.classList.remove('active');
+      });
+      var target = document.getElementById(panelId);
+      if (target) target.classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================
+       2. 토스트 알림 & 안전 클립보드 복사
+       ========================================= */
+    var toastTimer = null;
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        el.classList.remove('show');
+      }, 1800);
+    }
+
+    function copyText(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast('📋 복사 완료: ' + text);
+        } else {
+          showToast('⚠️ 길게 눌러 직접 복사해 주세요.');
+        }
+      } catch (e) {
+        showToast('⚠️ 복사 중 오류가 발생했습니다.');
+      }
+    }
+
+    /* =========================================
+       3. 탭 1: 3초 자가 점검 체크리스트 (localStorage)
+       ========================================= */
+    var CHECK_KEY = 'v104b_manual_checklist_v1';
+
+    function loadChecklist() {
+      var saved = [false, false, false];
+      try {
+        var raw = localStorage.getItem(CHECK_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 3) saved = parsed;
+        }
+      } catch (e) {}
+
+      for (var i = 0; i < 3; i++) {
+        var cb = document.getElementById('chk-' + i);
+        var row = document.getElementById('chk-row-' + i);
+        if (cb) cb.checked = !!saved[i];
+        if (row) row.classList.toggle('checked', !!saved[i]);
+      }
+      updateCheckProgress(saved);
+    }
+
+    function toggleCheck(idx) {
+      var state = [false, false, false];
+      for (var i = 0; i < 3; i++) {
+        var cb = document.getElementById('chk-' + i);
+        var row = document.getElementById('chk-row-' + i);
+        state[i] = cb ? cb.checked : false;
+        if (row) row.classList.toggle('checked', state[i]);
+      }
+      try {
+        localStorage.setItem(CHECK_KEY, JSON.stringify(state));
+      } catch (e) {}
+      updateCheckProgress(state);
+    }
+
+    function updateCheckProgress(state) {
+      var doneCnt = state.filter(Boolean).length;
+      var badge = document.getElementById('check-progress');
+      if (!badge) return;
+      badge.textContent = doneCnt === 3 ? '✅ 점검 완료 (3/3)' : (doneCnt + ' / 3');
+      badge.classList.toggle('done', doneCnt === 3);
+    }
+
+    function resetChecklist() {
+      var empty = [false, false, false];
+      try {
+        localStorage.setItem(CHECK_KEY, JSON.stringify(empty));
+      } catch (e) {}
+      loadChecklist();
+      showToast('🔄 체크리스트가 초기화되었습니다.');
+    }
+
+    /* =========================================
+       4. 탭 2: 원터치 명령어 조립기
+       ========================================= */
+    var builderState = {
+      action: '/매수',
+      ticker: 'RAM'
+    };
+
+    function selectAction(act, btn) {
+      builderState.action = act;
+      document.querySelectorAll('#action-group .chip-btn').forEach(function (b) {
+        b.className = 'chip-btn';
+      });
+      if (act === '/매수') btn.classList.add('active-buy');
+      else if (act === '/매도') btn.classList.add('active-sell');
+      else if (act === '/현금') btn.classList.add('active-amber');
+      else btn.classList.add('active');
+
+      var tickerSec = document.getElementById('ticker-section');
+      var qtyBox = document.getElementById('qty-box');
+      var inputRow = document.getElementById('input-row');
+      var lblPrice = document.getElementById('lbl-price');
+      var inpPrice = document.getElementById('inp-price');
+
+      if (act === '/현금') {
+        tickerSec.classList.add('hidden');
+        qtyBox.classList.add('hidden');
+        inputRow.classList.add('single');
+        lblPrice.textContent = '실제 예수금 (만 원 단위)';
+        inpPrice.placeholder = '예: 320';
+      } else if (act === '/사이징') {
+        tickerSec.classList.remove('hidden');
+        qtyBox.classList.add('hidden');
+        inputRow.classList.add('single');
+        lblPrice.textContent = '손절가 (생략 시 1.5 ATR 자동)';
+        inpPrice.placeholder = '예: 88 (선택 입력)';
+      } else {
+        tickerSec.classList.remove('hidden');
+        qtyBox.classList.remove('hidden');
+        inputRow.classList.remove('single');
+        lblPrice.textContent = '체결 단가 (원 또는 $)';
+        inpPrice.placeholder = '예: 95.5 또는 10200';
+      }
+      updatePreview();
+    }
+
+    function selectTicker(ticker, btn) {
+      builderState.ticker = ticker;
+      document.querySelectorAll('#ticker-group .chip-btn').forEach(function (b) {
+        b.classList.remove('active');
+      });
+      if (btn) btn.classList.add('active');
+      updatePreview();
+    }
+
+    function getBuiltCommand() {
+      var act = builderState.action;
+      var price = (document.getElementById('inp-price').value || '').trim();
+      var qty = (document.getElementById('inp-qty').value || '').trim();
+
+      if (act === '/현금') {
+        return price ? (act + ' ' + price) : (act + ' 320');
+      }
+      if (act === '/사이징') {
+        return price ? (act + ' ' + builderState.ticker + ' ' + price) : (act + ' ' + builderState.ticker);
+      }
+      var parts = [act, builderState.ticker];
+      if (price) parts.push(price);
+      if (qty) parts.push(qty);
+      return parts.join(' ');
+    }
+
+    function updatePreview() {
+      var prev = document.getElementById('cmd-preview');
+      if (prev) prev.textContent = getBuiltCommand();
+    }
+
+    function copyBuiltCommand() {
+      copyText(getBuiltCommand());
+    }
+
+    function resetBuilder() {
+      document.getElementById('inp-price').value = '';
+      document.getElementById('inp-qty').value = '';
+      updatePreview();
+      showToast('🧹 입력값을 비웠습니다.');
+    }
+
+    /* =========================================
+       5. 탭 2: 자주 쓰는 명령어 리스트 렌더링
+       ========================================= */
+    var QUICK_COMMANDS = [
+      { cmd: '/주가', desc: '8계좌 실시간 평가액 및 총자산 요약' },
+      { cmd: '/타점', desc: '7종목 4중검증 · %R · A/D · 돌파가 · 웁스선' },
+      { cmd: '/스나이퍼', desc: '5분 스나이퍼 · 돌파/웁스 감시 보드' },
+      { cmd: '/시초가', desc: '출근길 시초가 · 당일 돌파 기준가' },
+      { cmd: '/COT', desc: '나스닥100 26주 COT · 2027 사이클 · 계절성' },
+      { cmd: '/바이오', desc: '오름테라퓨틱 미국 임상 · 공시 레이더' },
+      { cmd: '/손익', desc: '누적 확정손익 · 승률 · 손익비 · 비과세 한도' },
+      { cmd: '/사이징 CRDO 88', desc: '1.5% 리스크 룰 권장 수량 계산 예시' },
+      { cmd: '/손익추가 국내 종목명 +120 메모', desc: '과거 매도분 확정손익 수동 기록' },
+      { cmd: '/손익삭제', desc: '최근 확정손익 기록 1건 삭제' },
+      { cmd: '/현금 320', desc: '실제 예수금 만 원 단위 보정' }
+    ];
+
+    function renderQuickCommands() {
+      var container = document.getElementById('quick-cmd-list');
+      if (!container) return;
+      var html = QUICK_COMMANDS.map(function (item, idx) {
+        return (
+          '<div class="cmd-item">' +
+            '<div class="cmd-info">' +
+              '<div class="cmd-str">' + item.cmd + '</div>' +
+              '<div class="cmd-desc">' + item.desc + '</div>' +
+            '</div>' +
+            '<button class="btn-copy-sm" onclick="copyQuickCmd(' + idx + ')">복사</button>' +
+          '</div>'
+        );
+      }).join('');
+      container.innerHTML = html;
+    }
+
+    function copyQuickCmd(idx) {
+      if (QUICK_COMMANDS[idx]) {
+        copyText(QUICK_COMMANDS[idx].cmd);
+      }
+    }
+
+    /* =========================================
+       초기화
+       ========================================= */
+    window.addEventListener('DOMContentLoaded', function () {
+      loadChecklist();
+      renderQuickCommands();
+      updatePreview();
+    });
+  </script>
+</body>
+</html>
