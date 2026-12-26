@@ -111,20 +111,20 @@
     </div>
 
     <div class="live-bar">
-        <div class="top-sync" id="top-sync-text">스냅샷: 2026-12-26 07:48 KST (₩1,332.8)</div>
+        <div class="top-sync" id="top-sync-text">스냅샷: 2026-12-26 11:56 KST (₩1,336.2)</div>
         <button class="btn-refresh" id="btn-live-refresh" onclick="fetchLiveDashboard()">🔄 실시간 새로고침</button>
     </div>
 
     <div class="kpi-grid">
         <div class="kpi-box">
             <div class="kpi-lbl">총 평가자산 (주식 + 현금)</div>
-            <div class="kpi-val" id="kpi-total-eval" style="color:#38bdf8;">10,769만 원</div>
-            <div class="kpi-sub" id="kpi-total-sub">주식 10,450만 · 현금 319만 (3.0%)</div>
+            <div class="kpi-val" id="kpi-total-eval" style="color:#38bdf8;">10,782만 원</div>
+            <div class="kpi-sub" id="kpi-total-sub">주식 10,463만 · 현금 319만 (3.0%)</div>
         </div>
         <div class="kpi-box">
             <div class="kpi-lbl">보유주식 미실현 손익</div>
-            <div class="kpi-val neg" id="kpi-total-pnl">-16,942만 원</div>
-            <div class="kpi-sub" id="kpi-total-pnl-sub">주식 수익률 -61.85%</div>
+            <div class="kpi-val neg" id="kpi-total-pnl">-16,953만 원</div>
+            <div class="kpi-sub" id="kpi-total-pnl-sub">주식 수익률 -61.84%</div>
         </div>
         <div class="kpi-box">
             <div class="kpi-lbl">매도 확정 순손익 (승률·손익비)</div>
@@ -439,7 +439,7 @@
             <div class="buf-wrap">
                 <div class="buf-hd">
                     <span>🛡️ <b>현금 버퍼 게이지</b> (<span id="cash-buf-pct">3.0%</span> / 목표 10–15%)</span>
-                    <span class="warn" id="cash-buf-txt">⚠️ 10% 기준 +757만 원 추가 확보 권장</span>
+                    <span class="warn" id="cash-buf-txt">⚠️ 10% 기준 +759만 원 추가 확보 권장</span>
                 </div>
                 <div class="buf-track"><div class="buf-fill" id="cash-buf-fill" style="width:20%;"></div></div>
             </div>
@@ -449,16 +449,16 @@
         <div class="card">
             <h2>💼 보유 8계좌 상세 평가 & 자산 비중</h2>
             <div style="width:210px;margin:0 auto 12px auto;"><canvas id="pfChart"></canvas></div>
-            <div class="row"><span><b>RAM (DRAM 2X)</b> (<span id="h-ram-q">6,518</span>주 · $<span id="h-ram-a">9.6499</span>)<br><span class="sub" id="h-ram-s">현재 $4.63 (🌙애프터)</span></span><span class="neg" id="h-ram-v" style="text-align:right;">-52.02%<br>4,022만 (-4,361만)</span></div>
+            <div class="row"><span><b>RAM (DRAM 2X)</b> (<span id="h-ram-q">6,518</span>주 · $<span id="h-ram-a">9.6499</span>)<br><span class="sub" id="h-ram-s">현재 $4.63 (🌙애프터)</span></span><span class="neg" id="h-ram-v" style="text-align:right;">-52.02%<br>4,032만 (-4,373만)</span></div>
             <div class="row"><span><b>코스닥150레버리지</b> (<span id="h-kq-q">4,150</span>주 · ₩5,681)<br><span class="sub" id="h-kq-s">현재 ₩4,345 (-1.03%)</span></span><span class="neg" id="h-kq-v" style="text-align:right;">-23.52%<br>1,803만 (-555만)</span></div>
             <div class="row"><span><b>오름테라퓨틱(계좌2)</b> (1,097주 · ₩107,117)<br><span class="sub" id="h-or2-s">현재 ₩17,410 (-3.65%)</span></span><span class="neg" id="h-or2-v" style="text-align:right;">-83.75%<br>1,909만 (-9,841만)</span></div>
             <div class="row"><span><b>와이지-원</b> (<span id="h-yg-q">656</span>주 · ₩12,909)<br><span class="sub" id="h-yg-s">현재 ₩11,780 (-0.51%)</span></span><span class="neg" id="h-yg-v" style="text-align:right;">-8.75%<br>772만 (-75만)</span></div>
-            <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">25</span>주 · $212.98)<br><span class="sub" id="h-vrt-s">현재 $184.30 (🌙애프터)</span></span><span class="neg" id="h-vrt-v" style="text-align:right;">-13.46%<br>614만 (-96만)</span></div>
+            <div class="row"><span><b>버티브홀딩스 (VRT)</b> (<span id="h-vrt-q">25</span>주 · $212.98)<br><span class="sub" id="h-vrt-s">현재 $184.30 (🌙애프터)</span></span><span class="neg" id="h-vrt-v" style="text-align:right;">-13.46%<br>615만 (-96만)</span></div>
             <div class="row"><span><b>오킨스전자</b> (<span id="h-okins-q">356</span>주 · ₩13,424)<br><span class="sub" id="h-okins-s">현재 ₩14,250 (-1.59%)</span></span><span class="pos" id="h-okins-v" style="text-align:right;">+6.15%<br>507만 (+29만)</span></div>
             <div class="row"><span><b>오름테라퓨틱(계좌1)</b> (256주 · ₩96,653)<br><span class="sub" id="h-or1-s">현재 ₩17,410 (-3.65%)</span></span><span class="neg" id="h-or1-v" style="text-align:right;">-81.99%<br>445만 (-2,029만)</span></div>
-            <div class="row"><span><b>크레도 (CRDO)</b> (<span id="h-crdo-q">30</span>주 · $97.90)<br><span class="sub" id="h-crdo-s">현재 $93.80 (🌙애프터)</span></span><span class="neg" id="h-crdo-v" style="text-align:right;">-4.19%<br>375만 (-17만)</span></div>
+            <div class="row"><span><b>크레도 (CRDO)</b> (<span id="h-crdo-q">30</span>주 · $97.90)<br><span class="sub" id="h-crdo-s">현재 $93.80 (🌙애프터)</span></span><span class="neg" id="h-crdo-v" style="text-align:right;">-4.19%<br>376만 (-17만)</span></div>
         </div>
-        <div class="card"><h2>📰 최근 48시간 핵심 속보</h2><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/25 19:22 | 조선일보</span></div><a href="https://news.google.com/rss/articles/CBMigwFBVV95cUxOZGhNS2dWTkhpWW1CeFVzOTQ1WFNRUHoyYW9LRThQQ181RHBIREM0QkpkODAtZGhERFM5MFU1Wlpidk9HSWlEN1MwWnI0MGtaT2xrY1NWM2syeGVCMXFGTkJaUjVYNFdnck56RklDeVd2QVJDMEoxa0R1SDFFUWtoUG9odw?oc=5" target="_blank">엔비디아의 33년 깐부... AI칩 中 밀수출 통로였다</a></div><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/25 18:04 | 한국경제</span></div><a href="https://news.google.com/rss/articles/CBMiWkFVX3lxTE9DWVhfU3JDbGRyNC1GUzZoaGZSZWM1NlNjTEtXWWlOV19MNzF3cHVYckVNc3c3ZkNjd3pxcXpaVmZLWFpxSi12cnRZS0NYX09FbzNJeGlCODJCQQ?oc=5" target="_blank">마이클 버리, 브로드컴 매수…"엔비디아 시대 저물 것"</a></div><div class="n-item"><div class="n-hd"><span class="tag">[매크로]</span><span class="meta">12/24 09:14 | 남도일보</span></div><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTFByeGhCVXpiejFtNDZrUVlsVWNDTGktaks3bkEyYm95eDRvRHdTMElOMktsdHRfNDNNUG1fQUdTWGZkRHMyTVJUeDM1ampFR28wZlFWZWdZRkd1ODNJR2MtYVp6WjFJOENVSllySNIBcEFVX3lxTFBOdVZPcVVJbmtQUDVFdG1IalZ4Ty1XdmtvbkUxYVBWd0wzZkhUVkdLOGRHeTdjOVdNdTZjLWNRMHBIa09QUktyc2ZwOTUza3lYUW5Ha2g0ZUFhX0otYldpSE9WWEdxTzYxSWx0WkNSMWg?oc=5" target="_blank">[오늘 금시세]3천600달러 밑돌던 금값 ‘반등’…국내 금 0.75% ↑</a></div><div class="n-item"><div class="n-hd"><span class="tag">[바이오]</span><span class="meta">12/24 16:24 | 바이오북미디어</span></div><a href="https://news.google.com/rss/articles/CBMiVkFVX3lxTE9fd0dEb256V016blVkRElFam1YUjNkYUN1SE1SRGdzNGxzSGVqSlU0azJMVXVCa1BqUDQ0U1ZXS1ZtUzh4T1FSSnR2MHI5bDBRUzJnLUF3?oc=5" target="_blank">삼성자산운용, 오름테라퓨틱 지분 5.02% 신규 보유</a></div><div class="n-item"><div class="n-hd"><span class="tag">[바이오]</span><span class="meta">12/24 16:00 | 파이낸스투데이</span></div><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE5GcnF4d0x5VHZMQTVVX0xfbFdadllCVkxJa1F3NlYyWUlQOUxtOG1LZFN5UGszalNqYkEwSDI0TVRXNmwtS201WHlRUmw1SzNUemdRZmZCRmFxa05VNHRaZFEwcmJ4dU5SbzNvUA?oc=5" target="_blank">오름테라퓨틱, 삼성자산운용 지분 5.02% 신규 보고…보유주식 1,172,655주</a></div></div>
+        <div class="card"><h2>📰 최근 48시간 핵심 속보</h2><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/25 19:22 | 조선일보</span></div><a href="https://news.google.com/rss/articles/CBMigwFBVV95cUxOZGhNS2dWTkhpWW1CeFVzOTQ1WFNRUHoyYW9LRThQQ181RHBIREM0QkpkODAtZGhERFM5MFU1Wlpidk9HSWlEN1MwWnI0MGtaT2xrY1NWM2syeGVCMXFGTkJaUjVYNFdnck56RklDeVd2QVJDMEoxa0R1SDFFUWtoUG9odw?oc=5" target="_blank">엔비디아의 33년 깐부... AI칩 中 밀수출 통로였다</a></div><div class="n-item"><div class="n-hd"><span class="tag">[반도체·AI]</span><span class="meta">12/25 18:04 | 한국경제</span></div><a href="https://news.google.com/rss/articles/CBMiWkFVX3lxTE9DWVhfU3JDbGRyNC1GUzZoaGZSZWM1NlNjTEtXWWlOV19MNzF3cHVYckVNc3c3ZkNjd3pxcXpaVmZLWFpxSi12cnRZS0NYX09FbzNJeGlCODJCQQ?oc=5" target="_blank">마이클 버리, 브로드컴 매수…"엔비디아 시대 저물 것"</a></div><div class="n-item"><div class="n-hd"><span class="tag">[바이오]</span><span class="meta">12/24 16:00 | 파이낸스투데이</span></div><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE5GcnF4d0x5VHZMQTVVX0xfbFdadllCVkxJa1F3NlYyWUlQOUxtOG1LZFN5UGszalNqYkEwSDI0TVRXNmwtS201WHlRUmw1SzNUemdRZmZCRmFxa05VNHRaZFEwcmJ4dU5SbzNvUA?oc=5" target="_blank">오름테라퓨틱, 삼성자산운용 지분 5.02% 신규 보고…보유주식 1,172,655주</a></div><div class="n-item"><div class="n-hd"><span class="tag">[바이오]</span><span class="meta">12/24 16:02 | 데이터투자</span></div><a href="https://news.google.com/rss/articles/CBMic0FVX3lxTFBURzNOODItclBYNEZVN3JOTHdtS2k2TFJ5Y0pNZzg0bGVfdkNDZmgzeHBaRE1aa25sWlFBZ3BnTGd5NUVpMVNNbXQ0dlpYQmVYWlpnRjNSVWtvV3otN2lHSnBBdDRvQWNVVEx3bW9ScGxMR0E?oc=5" target="_blank">삼성자산운용, 오름테라퓨틱 지분 5.02% 신규 보유</a></div></div>
     </div>
 
     <script>
@@ -477,7 +477,7 @@
             data: {
                 labels: ['반도체·AI(RAM·VRT·CRDO·오킨스)', '바이오(오름테라퓨틱)', '코스닥150레버리지', '와이지-원', '가용현금'],
                 datasets: [{
-                    data: [5518, 2355, 1803, 772, 319],
+                    data: [5531, 2355, 1803, 772, 319],
                     backgroundColor: ['#38bdf8', '#c084fc', '#f87171', '#fbbf24', '#4ade80'],
                     borderWidth: 0
                 }]
